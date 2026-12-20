@@ -1,5 +1,19 @@
 # Dependency review
 
+## December 2026 security refresh: Next.js 16.4.6, Vitest 5.0.5 and three overrides
+
+Reviewed on 20 December 2026. New GitHub Advisory Database entries made the required audit step (`pnpm audit --audit-level=high`) fail on every branch, including `main`: two critical and two high. They are `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh` and `GHSA-w3gc-668g-rf8f` (command and argument injection in `cross-spawn` on Windows, fixed in 7.1.1) and `GHSA-p4f5-76q4-ffq7` (a network-exposed development server in `vite`, fixed in 8.3.7). `cross-spawn` is reached only through `cross-env`, which runs the build and start scripts; `vite` only through `vitest` (test tooling). Neither is part of a shipped bundle. Seven moderate advisories on `next` 16.0.0–16.4.4 (cache disclosure and poisoning in `use cache` and Cache Components, response injection in self-hosted setups, an SVG check bypass in image optimization, a cookie header exposure on the Edge runtime) name 16.4.5 as patched. The site does not use `use cache`, Cache Components or `next/image`, so no advisory described a path in this product; the update is made because the audit and good practice require it.
+
+Changes, all patch-level and all MIT-licensed:
+
+- `next` and `eslint-config-next` 16.4.2 to **16.4.6**, the latest 16.4 patch (published 9 November 2026). I could not read its release notes from this environment; the update is a patch inside the same minor line, and the full test suites pass on it.
+- `vitest` 5.0.1 to **5.0.5** in `apps/web` and `packages/pdf-browser` (test tooling), which also clears two moderate `@vitest/mocker` advisories.
+- Override `vite` 8.3.4 to **8.3.8**; the lockfile moves `rolldown` and its bindings to match.
+- New override `cross-spawn` **7.1.2** (published 29 November 2026). Remove it when `cross-env` ships a release that resolves a patched `cross-spawn` itself.
+- New overrides `semver` 7.8.6 and 6.3.2 for `GHSA-rfgr-cjwv-66j6` (moderate, range-parsing denial of service), reached through Next's `sharp` and `styled-jsx`; both are patch bumps inside the ranges those packages accept.
+
+The lockfile also adds the small transitive packages the new Vitest and Vite need (`chai`, `magic-string`, `obug`, `std-env`, `tinybench`, `tinyexec`, `why-is-node-running`, `@emnapi/*`, `@napi-rs/wasm-runtime`, a newer `postcss` for Vite); all are MIT. No application code changes, and no route, capability, document-processing path, infrastructure or licence category is added. `pnpm audit --audit-level=high` reports no known vulnerabilities. Two moderate advisories remain (`minimatch` 10.2.6, `GHSA-g3hv-75wg-m249` and `GHSA-c859-jr93-m5j4`, fixed only in the 11 line): they sit under `eslint-config-next` in lint tooling, which never runs in production, and need a major-version change, so they are left for a later update.
+
 ## M5A Compress PDF
 
 Reviewed on 21 October 2026. M5A adds **no production or development dependency** and does not change either lockfile. The on-device engine reuses the reviewed `pdf-lib@1.17.1` and `fflate@0.8.3` (its streaming `Inflate` and `zlibSync`) plus the browser's `createImageBitmap`, `OffscreenCanvas` and Blob APIs. Ghostscript, PyMuPDF and every other AGPL engine remain excluded. The engine is a dedicated worker chunk requested only when the Compress workflow starts. The benchmark tooling (`pikepdf`, Pillow, NumPy, scikit-image, fontTools, python-docx, pypdfium2, qpdf) is installed on demand with `uv run --with` for benchmarking only; it is not part of the product, the web build or either lockfile.

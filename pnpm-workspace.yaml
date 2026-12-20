@@ -11,8 +11,13 @@ overrides:
   source-map-js: "1.2.2"
   # Patched release for GHSA-wq5f-xc86-pv6w within Next's compatible optional range.
   sharp: "0.35.5"
-  # Patched release for GHSA-587h-7wmj-h5pm (launch-editor path check). vite is reached only through vitest (test tooling).
-  vite: "8.3.4"
+  # Patched release for GHSA-587h-7wmj-h5pm (launch-editor path check) and GHSA-p4f5-76q4-ffq7 (network-exposed development server; fixed in 8.3.7). vite is reached only through vitest (test tooling).
+  vite: "8.3.8"
+  # Patched release for GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (command and argument injection on Windows; fixed in 7.1.1). cross-spawn is reached only through cross-env, which runs the build and start scripts. Remove when cross-env ships a release that resolves a patched cross-spawn by itself.
+  cross-spawn: "7.1.2"
+  # Patched releases for GHSA-rfgr-cjwv-66j6 (regular expression denial of service in range parsing). semver is reached through Next (sharp's install check and styled-jsx's Babel); both are patch bumps inside the ranges those packages accept.
+  "semver@>=7.0.0 <7.8.6": "7.8.6"
+  "semver@>=6.0.0 <6.3.2": "6.3.2"
   # Patched release for GHSA-mrhx-c7xc-m3w5 (memory exhaustion validating oversized collections). zod is reached only through eslint-config-next (lint tooling); no shipped code uses it.
   zod: "4.6.7"
   # Patched release for five undici advisories (GHSA-xjj6-f33q-929c, GHSA-qq8j-7v2v-3rwp, GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm; all in undici's HTTP, TLS and WebSocket clients). undici is reached only through vitest > jsdom (test tooling); no shipped code uses it.
