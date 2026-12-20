@@ -8,6 +8,8 @@ export default defineConfig([
   { settings: { next: { rootDir: "apps/web/" } } },
   globalIgnores([
     "**/.next/**",
+    "**/out/**",
+    "**/.wrangler/**",
     "**/next-env.d.ts",
     "**/playwright-report/**",
     "**/test-results/**",

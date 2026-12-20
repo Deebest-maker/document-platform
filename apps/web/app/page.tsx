@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "../components/site-link";
 import {
   categories,
   getToolHref,
@@ -44,9 +44,9 @@ export default function HomePage() {
             planned for other everyday file tasks, with processing locations
             clearly explained.
           </p>
-          <Link className="text-link" href="/tools">
+          <SiteLink className="text-link" href="/tools">
             Browse all tools <span aria-hidden="true">→</span>
-          </Link>
+          </SiteLink>
         </div>
         <div className="home-search">
           <p className="eyebrow">Start with a task</p>
@@ -59,9 +59,9 @@ export default function HomePage() {
             <p className="eyebrow">The toolkit</p>
             <h2 id="featured-heading">Common document tasks</h2>
           </div>
-          <Link className="text-link" href="/tools">
+          <SiteLink className="text-link" href="/tools">
             View all tools <span aria-hidden="true">→</span>
-          </Link>
+          </SiteLink>
         </div>
         <ToolList records={tools.filter((tool) => tool.featured)} />
       </section>
@@ -71,9 +71,9 @@ export default function HomePage() {
             <p className="eyebrow">Learn</p>
             <h2 id="learn-heading">From the guides</h2>
           </div>
-          <Link className="text-link" href="/learn">
+          <SiteLink className="text-link" href="/learn">
             All guides <span aria-hidden="true">→</span>
-          </Link>
+          </SiteLink>
         </div>
         <LearnList articles={learnArticles.filter((a) => a.featured)} />
       </section>
@@ -98,14 +98,14 @@ export default function HomePage() {
                   .slice(0, 2)
                   .map((tool) => (
                     <li key={tool.slug}>
-                      <Link href={getToolHref(tool)}>{tool.title}</Link>
+                      <SiteLink href={getToolHref(tool)}>{tool.title}</SiteLink>
                     </li>
                   ))}
               </ul>
-              <Link className="text-link" href={`/tools#${category.id}`}>
+              <SiteLink className="text-link" href={`/tools#${category.id}`}>
                 View {category.title.toLowerCase()} tools{" "}
                 <span aria-hidden="true">→</span>
-              </Link>
+              </SiteLink>
             </section>
           ))}
         </div>
@@ -127,9 +127,9 @@ export default function HomePage() {
             says so before you upload. Other tools are planned; their labels
             explain the intended processing location.
           </p>
-          <Link className="text-link" href="/privacy">
+          <SiteLink className="text-link" href="/privacy">
             Read about privacy <span aria-hidden="true">→</span>
-          </Link>
+          </SiteLink>
         </div>
         <div className="privacy-explanations">
           {processingModes.map((mode) => (

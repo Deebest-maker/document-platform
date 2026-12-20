@@ -219,7 +219,16 @@ test("files that never change are cached for a year, and pages can be cached", a
   const response = await page.goto("/", { waitUntil: "networkidle" });
   const html = response?.headers()["cache-control"] ?? "";
   // A page may be kept by a CDN or by the browser; it must not forbid it.
-  expect(html, "the page's Cache-Control").toMatch(/(s-maxage|max-age)=[1-9]/);
+  if (process.env.E2E_STATIC === "1") {
+    // A static host sends pages to be checked on every visit (max-age=0,
+    // must-revalidate, with an ETag): a repeat visit costs a small "not
+    // modified" answer and a new deploy is seen at once (ADR-040, decision 5).
+    expect(html, "the page's Cache-Control").toMatch(/must-revalidate/);
+    expect(response?.headers()["etag"], "the page's ETag").toBeTruthy();
+  } else
+    expect(html, "the page's Cache-Control").toMatch(
+      /(s-maxage|max-age)=[1-9]/,
+    );
   expect(html, "the page's Cache-Control").not.toMatch(
     /no-store|no-cache|private/,
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import { resolveInline } from "../lib/learn-text";
 
 /**
@@ -13,9 +13,9 @@ export function LearnInline({ text }: { text: string }) {
         segment.kind === "text" ? (
           segment.text
         ) : (
-          <Link key={`${segment.href}-${index}`} href={segment.href}>
+          <SiteLink key={`${segment.href}-${index}`} href={segment.href}>
             {segment.label}
-          </Link>
+          </SiteLink>
         ),
       )}
     </>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import type { LearnArticle } from "../content/learn-articles";
 
 /** Guide titles with their one-line summaries, for the hub and the home page. */
@@ -15,7 +15,7 @@ export function LearnList({
       {articles.map((article) => (
         <li className="learn-card" key={article.slug}>
           <Heading>
-            <Link href={`/learn/${article.slug}`}>{article.title}</Link>
+            <SiteLink href={`/learn/${article.slug}`}>{article.title}</SiteLink>
           </Heading>
           <p>{article.summary}</p>
         </li>

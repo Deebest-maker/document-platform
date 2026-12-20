@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import type { SiteConfig } from "../lib/site";
 import { breadcrumbJsonLd, type Crumb } from "../lib/structured-data";
 import { JsonLd } from "./json-ld";
@@ -26,7 +26,7 @@ export function Breadcrumbs({
               {index === last ? (
                 <span aria-current="page">{crumb.name}</span>
               ) : (
-                <Link href={crumb.path}>{crumb.name}</Link>
+                <SiteLink href={crumb.path}>{crumb.name}</SiteLink>
               )}
             </li>
           ))}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "../components/site-link";
 
 // Our own page instead of Next.js's built-in one: the built-in page styles
 // itself with inline <style> and style="" attributes, which the Content
@@ -19,13 +19,13 @@ export default function NotFound() {
         opened in a tool is affected.
       </p>
       <p>
-        <Link className="text-link" href="/tools">
+        <SiteLink className="text-link" href="/tools">
           Explore the tools
-        </Link>
+        </SiteLink>
         {" · "}
-        <Link className="text-link" href="/">
+        <SiteLink className="text-link" href="/">
           Go to the home page
-        </Link>
+        </SiteLink>
       </p>
     </article>
   );

@@ -2,6 +2,7 @@ node_modules/
 .next/
 next-env.d.ts
 out/
+.wrangler/
 coverage/
 playwright-report/
 test-results/

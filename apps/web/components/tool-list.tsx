@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import {
   categories,
   getToolHref,
@@ -38,10 +38,10 @@ export function ToolList({
           </div>
           <h3>
             {tool.availability !== "planned" || !anchorIds ? (
-              <Link href={getToolHref(tool)}>
+              <SiteLink href={getToolHref(tool)}>
                 {tool.title}
                 <span aria-hidden="true"> ↗</span>
-              </Link>
+              </SiteLink>
             ) : (
               tool.title
             )}

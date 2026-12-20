@@ -95,8 +95,64 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # M8A (ADR-040): the same site as plain files for a static host, served by
+  # that host's own local server (Cloudflare's workerd, through wrangler) and
+  # tested in a browser. It proves the generated `_headers` file does what the
+  # Node server's proxy does today. Wrangler is test tooling only: it is not a
+  # dependency of the site, so it is installed here at a fixed version.
+  web-static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      E2E_STATIC: "1"
+      E2E_BASE_URL: http://127.0.0.1:8788
+      WRANGLER_VERSION: "4.176.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.23.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the browser
+        run: bash scripts/ci-install-browser.sh chromium
+      - run: pnpm --filter @document-platform/web build:static
+      - name: Install the static host's local server
+        run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-audit --no-fund "wrangler@${WRANGLER_VERSION}"
+      - name: Serve the export
+        working-directory: apps/web
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          nohup "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" dev --config wrangler.jsonc --ip 127.0.0.1 --port 8788 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8788/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/wrangler.log"
+          exit 1
+      - run: pnpm test:e2e --project=chromium
+      - name: Report failing browser tests on the check run
+        if: ${{ !cancelled() }}
+        run: node scripts/ci-playwright-annotations.mjs apps/web/test-results/results.json
+      - name: Preserve browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-failures-static
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   web:
-    needs: [web-quality, web-e2e]
+    needs: [web-quality, web-e2e, web-static]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -105,10 +161,12 @@ jobs:
         env:
           QUALITY: ${{ needs.web-quality.result }}
           E2E: ${{ needs.web-e2e.result }}
+          STATIC: ${{ needs.web-static.result }}
         run: |
           echo "web-quality: $QUALITY"
           echo "web-e2e: $E2E"
-          test "$QUALITY" = "success" && test "$E2E" = "success"
+          echo "web-static: $STATIC"
+          test "$QUALITY" = "success" && test "$E2E" = "success" && test "$STATIC" = "success"
 
   processor:
     runs-on: ubuntu-24.04

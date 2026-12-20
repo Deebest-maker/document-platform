@@ -110,6 +110,19 @@ test("a path that is not a page gets a 404 page whose own scripts are allowed", 
     expect(response.status(), missing).toBe(404);
     const body = await response.text();
     expect(body, missing).toContain("This page does not exist");
+    if (process.env.E2E_STATIC === "1") {
+      // A static host cannot give an unknown path a rule of its own, so the
+      // 404 page carries the plain headers and no page policy (ADR-040,
+      // limitation 1). It holds no user input and no document.
+      expect(
+        response.headers()["content-security-policy"],
+        missing,
+      ).toBeUndefined();
+      expect(response.headers()["x-content-type-options"], missing).toBe(
+        "nosniff",
+      );
+      continue;
+    }
     // The policy for an unknown path also covers the framework's error page,
     // so it may name more hashes than the 404 page needs, never fewer.
     const sources = scriptSources(
