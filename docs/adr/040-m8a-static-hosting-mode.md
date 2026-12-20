@@ -1,6 +1,6 @@
 # ADR-040: Static hosting mode for the website (M8A)
 
-**Status:** Implemented under the M8 gate approved by the Product Owner on 2026-12-20; pending acceptance
+**Status:** Implemented under the M8 gate approved by the Product Owner on 2026-12-20; accepted by the Product Owner on 2026-12-20 and merged (`cc81d07`)
 **Date:** 2026-12-20
 **Scope:** An opt-in build mode that produces the website as plain files for a static host, the response headers that mode needs, a link setting, and a CI job that tests it. No change to any tool, limit or processing location. No new runtime dependency. Nothing is deployed by this slice.
 **Relates to:** DevOps plan (document 09: portable, low-cost deployment; web host on Node or Docker behind a reverse proxy); ADR-028 (build-time site settings); ADR-033 (the processor's own headers); ADR-034 (page script policy, set by `proxy.ts`).

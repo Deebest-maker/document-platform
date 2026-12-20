@@ -1,7 +1,7 @@
 # M8A Milestone Report: Static hosting mode
 
 **Date:** 2026-12-20
-**Status:** Implemented; pending Product Owner acceptance
+**Status:** Accepted by the Product Owner on 2026-12-20; merged (`cc81d07`)
 **Preceding slice:** [M6D](M6D-milestone-report.md) (accepted and merged `09a28c2`); dependency refresh PR #42 (`620256d`).
 **Part of:** M8 Staging/Launch (governance §14.4). First slice.
 **Decision record:** [ADR-040](../adr/040-m8a-static-hosting-mode.md)
