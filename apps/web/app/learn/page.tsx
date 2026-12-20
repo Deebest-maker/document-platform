@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "../../components/site-link";
 import { learnArticles } from "../../content/learn-articles";
 import { LearnList } from "../../components/learn-list";
 import { seoMetadata } from "../../lib/seo";
@@ -26,9 +26,9 @@ export default function LearnPage() {
       <LearnList articles={learnArticles} headingLevel={2} />
       <p className="learn-hub-footer">
         Looking for a tool instead?{" "}
-        <Link className="text-link" href="/tools">
+        <SiteLink className="text-link" href="/tools">
           Browse all tools <span aria-hidden="true">→</span>
-        </Link>
+        </SiteLink>
       </p>
     </>
   );

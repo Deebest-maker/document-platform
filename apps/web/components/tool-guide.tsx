@@ -2,7 +2,7 @@ import {
   getRelatedTools,
   type ToolDefinition,
 } from "@document-platform/tool-registry";
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import { getLearnArticlesForTool } from "../content/learn-articles";
 import { getToolGuide } from "../content/tool-guides";
 import { ToolList } from "./tool-list";
@@ -56,7 +56,9 @@ export function ToolGuide({ tool }: { tool: ToolDefinition }) {
               <ul>
                 {learn.map((article) => (
                   <li key={article.slug}>
-                    <Link href={`/learn/${article.slug}`}>{article.title}</Link>
+                    <SiteLink href={`/learn/${article.slug}`}>
+                      {article.title}
+                    </SiteLink>
                   </li>
                 ))}
               </ul>

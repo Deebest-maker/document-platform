@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import { availabilityStatus } from "../lib/availability";
 
 export function SiteFooter() {
@@ -10,10 +10,10 @@ export function SiteFooter() {
           <p className="small-copy">{availabilityStatus()}</p>
         </div>
         <nav aria-label="Trust and legal">
-          <Link href="/about">About</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/contact">Contact</Link>
+          <SiteLink href="/about">About</SiteLink>
+          <SiteLink href="/privacy">Privacy</SiteLink>
+          <SiteLink href="/terms">Terms</SiteLink>
+          <SiteLink href="/contact">Contact</SiteLink>
         </nav>
       </div>
     </footer>

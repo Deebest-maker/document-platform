@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "./site-link";
 import { getTool, getToolHref } from "@document-platform/tool-registry";
 import {
   getLearnArticle,
@@ -135,7 +135,7 @@ export function LearnArticlePage({
         <ul>
           {toolRecords.map((tool) => (
             <li key={tool.slug}>
-              <Link href={getToolHref(tool)}>{tool.title}</Link>
+              <SiteLink href={getToolHref(tool)}>{tool.title}</SiteLink>
             </li>
           ))}
         </ul>
@@ -146,7 +146,7 @@ export function LearnArticlePage({
           <ul>
             {related.map((item) => (
               <li key={item.slug}>
-                <Link href={`/learn/${item.slug}`}>{item.title}</Link>
+                <SiteLink href={`/learn/${item.slug}`}>{item.title}</SiteLink>
               </li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "../../components/site-link";
 import {
   availabilityBreakdown,
   getAvailableTitles,
@@ -38,9 +38,9 @@ export default function AboutPage() {
         our server to convert it, and says so before anything is uploaded. The
         catalog also describes tools planned for future releases.
       </p>
-      <Link className="text-link" href="/tools">
+      <SiteLink className="text-link" href="/tools">
         Explore the tools
-      </Link>
+      </SiteLink>
     </article>
   );
 }

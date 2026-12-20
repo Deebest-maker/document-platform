@@ -1,0 +1,12 @@
+{
+  // Static hosting of the site (M8A, ADR-040): the export in ./out, served as
+  // plain files. `_headers` (written by scripts/static-headers.mjs) carries
+  // the security headers. A path that is not a page gets the 404 page with a
+  // 404 status. No code runs on a request for a file.
+  "name": "pdfclasp-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+  },
+}
