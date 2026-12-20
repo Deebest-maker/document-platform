@@ -1358,8 +1358,35 @@ nav a {
 .learn-article {
   max-width: 44rem;
 }
-.learn-header .eyebrow a {
+.breadcrumbs {
+  margin-bottom: var(--space-4);
+}
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.breadcrumbs li {
+  display: flex;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.breadcrumbs li + li::before {
+  content: "\203A";
+}
+.breadcrumbs a {
   color: inherit;
+}
+.learn-byline {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-muted);
 }
 .learn-header .intro {
   max-width: none;

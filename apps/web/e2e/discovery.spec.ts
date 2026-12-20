@@ -15,7 +15,7 @@ test("homepage search leads to available LOCAL Merge", async ({ page }) => {
   await expect(results.getByRole("status")).toContainText("1 tool found");
   await results.getByRole("link", { name: "Merge PDF", exact: true }).click();
   await expect(page).toHaveURL("/merge-pdf");
-  await expect(page).toHaveTitle("Merge PDF | Document & File Platform");
+  await expect(page).toHaveTitle("Merge PDF | PDF Clasp");
   await expect(
     page.getByRole("heading", { name: "Bring your PDFs together" }),
   ).toBeVisible();

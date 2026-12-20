@@ -95,6 +95,30 @@ const LOADING_TAGS = new Set([
   "input",
   "button",
 ]);
+// <link rel="..."> values that only describe the page and load nothing. The
+// canonical link is the one that matters: a build with a site address writes
+// one on every page, pointing at the page's own public address. A <link> is
+// treated as loading unless every word in its rel is one of these.
+const NON_LOADING_LINK_RELS = new Set([
+  "canonical",
+  "alternate",
+  "author",
+  "bookmark",
+  "help",
+  "license",
+  "next",
+  "prev",
+  "search",
+]);
+
+function loadsNothing(name, attrs) {
+  if (name !== "link") return false;
+  const rel = (attrs.get("rel") ?? "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  return rel.length > 0 && rel.every((word) => NON_LOADING_LINK_RELS.has(word));
+}
 
 /**
  * What in a built page the policy would refuse, as readable lines. A page with
@@ -125,7 +149,11 @@ export function auditPage(html, { inlineStyles = false } = {}) {
       const value = (attrs.get(attr) ?? "").trim();
       if (/^javascript:/i.test(value))
         problems.push(`a javascript: URL in ${attr} on <${name}>`);
-      if (LOADING_TAGS.has(name) && /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(value))
+      if (
+        LOADING_TAGS.has(name) &&
+        !loadsNothing(name, attrs) &&
+        /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(value)
+      )
         problems.push(`<${name} ${attr}> loads from another origin: ${value}`);
     }
   }

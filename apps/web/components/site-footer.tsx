@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="page-width footer-inner">
         <div>
-          <p className="footer-name">Document &amp; File Platform</p>
+          <p className="footer-name">PDF Clasp</p>
           <p className="small-copy">{availabilityStatus()}</p>
         </div>
         <nav aria-label="Trust and legal">

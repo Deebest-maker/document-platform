@@ -16,7 +16,11 @@ import {
 import { learnArticles, type LearnArticle } from "../content/learn-articles";
 import { getSiteConfig, type SiteConfig } from "./site";
 
-export const SITE_NAME = "Document & File Platform";
+/**
+ * The public brand (M6D, ADR-039). The publisher of every page and guide is
+ * this brand and nothing else: no person's name is published as an author.
+ */
+export const SITE_NAME = "PDF Clasp";
 export const DEFAULT_TITLE = `${SITE_NAME} — Preview`;
 export const DEFAULT_DESCRIPTION =
   "Merge, split, or organize PDFs on your device and explore the planned document toolkit.";

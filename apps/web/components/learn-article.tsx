@@ -7,7 +7,11 @@ import {
   type LearnBlock,
   type LearnSection,
 } from "../content/learn-articles";
-import { seoMetadata } from "../lib/seo";
+import { SITE_NAME, seoMetadata } from "../lib/seo";
+import type { SiteConfig } from "../lib/site";
+import { articleJsonLd } from "../lib/structured-data";
+import { Breadcrumbs } from "./breadcrumbs";
+import { JsonLd } from "./json-ld";
 import { LearnInline } from "./learn-inline";
 
 function requireArticle(slug: string): LearnArticle {
@@ -73,7 +77,14 @@ function Section({ section }: { section: LearnSection }) {
   );
 }
 
-export function LearnArticlePage({ slug }: { slug: string }) {
+export function LearnArticlePage({
+  slug,
+  config,
+}: {
+  slug: string;
+  /** The site config; omit it to use the build's own. Tests pass one. */
+  config?: SiteConfig;
+}) {
   const article = requireArticle(slug);
   const toolRecords = article.tools.map((toolSlug) => {
     const tool = getTool(toolSlug);
@@ -88,11 +99,18 @@ export function LearnArticlePage({ slug }: { slug: string }) {
   );
   return (
     <article className="learn-article">
+      <JsonLd data={articleJsonLd(article, config)} />
       <header className="learn-header">
-        <p className="eyebrow">
-          <Link href="/learn">Learn</Link>
-        </p>
+        <Breadcrumbs
+          trail={[
+            { name: "Home", path: "/" },
+            { name: "Learn", path: "/learn" },
+            { name: article.title, path: `/learn/${article.slug}` },
+          ]}
+          config={config}
+        />
         <h1>{article.title}</h1>
+        <p className="learn-byline">{`By ${SITE_NAME}`}</p>
         <p className="intro">
           <LearnInline text={article.intro} />
         </p>

@@ -18,6 +18,8 @@ import {
   getModeAvailability,
 } from "../lib/availability";
 import { DEFAULT_DESCRIPTION, seoMetadata } from "../lib/seo";
+import { organizationJsonLd, websiteJsonLd } from "../lib/structured-data";
+import { JsonLd } from "../components/json-ld";
 
 export const metadata: Metadata = seoMetadata({
   description: DEFAULT_DESCRIPTION,
@@ -28,6 +30,8 @@ export default function HomePage() {
   const summary = getAvailabilitySummary();
   return (
     <>
+      <JsonLd data={organizationJsonLd()} />
+      <JsonLd data={websiteJsonLd()} />
       <section className="home-hero" aria-labelledby="home-heading">
         <div>
           <p className="eyebrow">A document toolkit, in progress</p>
