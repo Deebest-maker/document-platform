@@ -1,6 +1,6 @@
 # ADR-039: Brand, publisher line and structured data (M6D)
 
-**Status:** Implemented under the approved M6 gate; Product Owner acceptance pending
+**Status:** Implemented under the approved M6 gate; accepted by the Product Owner on 2026-12-20
 **Date:** 2026-12-20
 **Scope:** The public brand name in the places visitors read it, one publisher line, structured data (JSON-LD) where it describes something the page shows, a visible breadcrumb and byline on the Learn guides, and one fix to the post-build policy audit that an indexing build exposed. No new dependency, route, endpoint, storage or analytics. No change to any tool, limit or processing location.
 **Relates to:** SEO strategy §11–12 (structured data policy: markup describes visible content, no forced eligibility); ADR-028 (build-time site address and indexing switch); ADR-031 (guides were unsigned until M6D); ADR-034 (page script policy and the post-build audit).

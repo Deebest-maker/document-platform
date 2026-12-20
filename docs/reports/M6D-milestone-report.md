@@ -1,7 +1,7 @@
 # M6D Milestone Report: Brand, publisher line and structured data
 
 **Date:** 2026-12-20
-**Status:** Implemented; Product Owner acceptance pending
+**Status:** Accepted by the Product Owner on 2026-12-20
 **Preceding slice:** [M7I](M7I-milestone-report.md) (accepted 2026-11-04, merged `1ee0994`); M6C was the last M6 slice before it ([M6C](M6C-milestone-report.md), `a5a26c9`).
 **Part of:** M6 Content/SEO (governance §14.2). This is the last M6 slice.
 **Decision record:** [ADR-039](../adr/039-m6d-brand-and-structured-data.md)
@@ -20,7 +20,7 @@ The site now has its public identity: **PDF Clasp**, on `pdfclasp.app`, with the
 ## What I found
 
 1. **An indexing build failed the post-build security audit.** The audit refused every `<link>` that points to another origin, and an indexable build writes `<link rel="canonical" href="https://pdfclasp.app/...">` on every page. Nothing had ever built the site with indexing on, so this was never seen. It would have stopped the M8 production build. The audit now ignores links that only describe the page (canonical, alternate and similar) and still refuses a `<link>` that loads something (tested, including `canonical stylesheet`).
-2. **Dependency advisories, and a CI gate that is now red (not changed here).** New advisories have been published since the last green run on 2026-11-04. CI's audit step fails on 2 critical and 2 high: `cross-spawn` (Windows-only, through the `cross-env` build tool) and `vite` (a development server, through `vitest`). Separately, `pnpm audit --prod` reports 7 moderate advisories on Next.js 16.4.2 (patched in 16.4.5; they concern caching, response handling in self-hosted setups and image handling), moderate `semver` advisories under Next, and critical/high `cross-spawn` advisories that the registry describes as Windows-only, through the `cross-env` build tool. I have not assessed how far a static, prerendered site is exposed. This needs a separate, small upgrade slice, since it changes pinned versions. It must land before this PR can merge on a green CI.
+2. **Dependency advisories, and a CI gate that was red (fixed by a separate PR).** New advisories have been published since the last green run on 2026-11-04. CI's audit step fails on 2 critical and 2 high: `cross-spawn` (Windows-only, through the `cross-env` build tool) and `vite` (a development server, through `vitest`). Separately, `pnpm audit --prod` reports 7 moderate advisories on Next.js 16.4.2 (patched in 16.4.5; they concern caching, response handling in self-hosted setups and image handling), moderate `semver` advisories under Next, and critical/high `cross-spawn` advisories that the registry describes as Windows-only, through the `cross-env` build tool. I have not assessed how far a static, prerendered site is exposed. **Resolved:** the separate dependency PR (#42, accepted and merged as `620256d`) moved Next.js to 16.4.6 and patched the rest; this branch was rebased onto it.
 3. **Preview copy is stale.** The home page and the preview strip still say "in progress" and "tools planned", although 12 tools work. This needs a launch-copy pass in M8; I did not change it here.
 
 ## Verification
@@ -28,7 +28,7 @@ The site now has its public identity: **PDF Clasp**, on `pdfclasp.app`, with the
 - **Unit tests:** web 471 (up from 452: 17 new structured-data and brand tests, 2 new audit tests), library 315. Format, lint, type check pass; `pnpm check:traceability` passes.
 - **Real indexing-on build** (`SITE_URL=https://pdfclasp.app SITE_INDEXING=on`): passes the policy audit; 29 inline scripts hashed, the same as a default build (the markup is data, not script). 29 pages checked: the home page has `Organization` and `WebSite`; each guide has `Article` and `BreadcrumbList`; tool, About and Learn hub pages have none. Every canonical link is the page's own address. 59 addresses inside the markup were compared with the built sitemap (27 entries): all are in it. `robots.txt` allows the site and names the sitemap.
 - **Browser tests** (new `structured-data.spec.ts`: no markup on a preview build, breadcrumb items and links, byline). Full local suite on a default build: **489 passed, 3 skipped** (desktop and mobile Chromium). On CI, both browser jobs (chromium, mobile-chromium), the processor and the processor container pass.
-- **CI is red on one step that is not M6D.** `web-quality` fails at `pnpm audit --audit-level=high`, the dependency gate (finding 2). The lockfile is unchanged by this PR, so `main` would fail the same step if it ran today. Every other `web-quality` step passes (format, lint, type check, unit tests, traceability, build).
+- **CI** was red on `main` before this slice on one step that is not M6D, the dependency audit (finding 2). After PR #42 and a rebase, this branch runs on the patched dependencies.
 
 ## Known limitations
 
@@ -53,6 +53,6 @@ No document data is involved. The only new output is public page metadata. The J
 
 ## Decisions for you
 
-1. **Accept M6D**, or tell me what to change.
-2. **Dependency upgrade slice** (finding 2), **before this PR can merge on green CI**: Next.js to 16.4.5 or later, plus the `cross-env` and `vitest` chains. My recommendation: yes, as its own small PR, merged first. Then I update this branch and CI should go green.
+1. **Accept M6D:** accepted 2026-12-20.
+2. **Dependency upgrade slice** (finding 2): done, PR #42 (`620256d`).
 3. **Next:** M8 (staging and launch). It needs your hosting choice, final legal copy, a real contact channel, and a copy pass on the home page. Optional first: the small slice that runs the skipped real-LibreOffice and qpdf tests in CI (see the M7I report).
