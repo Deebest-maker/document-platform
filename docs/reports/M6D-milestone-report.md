@@ -1,7 +1,7 @@
 # M6D Milestone Report: Brand, publisher line and structured data
 
 **Date:** 2026-12-20
-**Status:** Accepted by the Product Owner on 2026-12-20
+**Status:** Accepted by the Product Owner on 2026-12-20; merged (`09a28c2`)
 **Preceding slice:** [M7I](M7I-milestone-report.md) (accepted 2026-11-04, merged `1ee0994`); M6C was the last M6 slice before it ([M6C](M6C-milestone-report.md), `a5a26c9`).
 **Part of:** M6 Content/SEO (governance §14.2). This is the last M6 slice.
 **Decision record:** [ADR-039](../adr/039-m6d-brand-and-structured-data.md)
