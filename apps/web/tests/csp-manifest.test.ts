@@ -135,6 +135,29 @@ describe("auditPage", () => {
     expect(auditPage(page(body)).join("\n")).toMatch(expected);
   });
 
+  it("accepts the canonical link a build with a site address writes on every page (M6D)", () => {
+    // A canonical link names the page's own public address; it loads nothing.
+    for (const html of [
+      '<link rel="canonical" href="https://example.com/merge-pdf">',
+      '<link rel="alternate" hreflang="en" href="https://example.com/">',
+    ])
+      expect(auditPage(page("", html))).toEqual([]);
+  });
+
+  it("still refuses a link that loads something, even if it also says canonical", () => {
+    expect(
+      auditPage(
+        page(
+          "",
+          '<link rel="canonical stylesheet" href="https://x.example/a.css">',
+        ),
+      ).join("\n"),
+    ).toMatch(/loads from another origin/);
+    expect(
+      auditPage(page("", '<link href="https://x.example/a.css">')).join("\n"),
+    ).toMatch(/loads from another origin/);
+  });
+
   it("accepts an ordinary page with links out, own files and inline scripts", () => {
     const html = page(
       '<a href="https://example.org/">a link the visitor follows</a>' +

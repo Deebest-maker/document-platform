@@ -9,9 +9,9 @@ import {
 import { seoMetadata } from "../../lib/seo";
 
 export const metadata: Metadata = seoMetadata({
-  title: "About this preview",
+  title: "About",
   description:
-    "The purpose and current scope of the Document & File Platform preview.",
+    "What PDF Clasp is for, which tools work today and where each one processes your files.",
   path: "/about",
 });
 
@@ -21,8 +21,8 @@ export default function AboutPage() {
       <p className="eyebrow">About</p>
       <h1>A toolkit in progress</h1>
       <p className="intro">
-        Document &amp; File Platform is a working project name for a planned
-        collection of document utilities.
+        PDF Clasp is a collection of document utilities. It is a product
+        preview: some tools work today and others are planned.
       </p>
       <p className="notice">
         Product preview. {availabilityBreakdown()} {plannedRemainder()}
