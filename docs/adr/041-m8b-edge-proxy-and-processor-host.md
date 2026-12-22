@@ -1,6 +1,6 @@
 # ADR-041: Edge proxy for Word to PDF and the processor's host settings
 
-**Status:** Implemented under the M8 gate (approved 2026-12-20; route confirmed by the Product Owner 2026-12-22); pending Product Owner acceptance
+**Status:** Implemented under the M8 gate (approved 2026-12-20; route confirmed by the Product Owner 2026-12-22); accepted by the Product Owner on 2026-12-22 and merged (`c2bfd72`)
 **Date:** 2026-12-22
 **Scope:** How the static site (ADR-040) reaches the Word to PDF processor, how the processor refuses callers that did not come through the site, and the settings it needs on a free container host. Not in scope: opening the hosting account, the first deployment, the domain, HTTPS (M8C).
 **Relates to:** ADR-021 (job core), ADR-024 (limits, single conversion slot), ADR-033 (abuse controls, client identity), ADR-034 (page security policy), ADR-040 (static hosting), governance §9.3 and §14.4
