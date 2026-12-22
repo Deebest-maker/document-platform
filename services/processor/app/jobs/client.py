@@ -11,6 +11,10 @@ Which address is "the caller" depends on the deployment:
 * ``trusted_hops == 0`` (default): the TCP peer. Right when clients connect
   directly. Behind a reverse proxy it is the proxy for everyone, so every
   client would share one budget.
+* An edge address, when the edge gate (``app/edge.py``) has verified the shared
+  secret: the website's own proxy names the caller in ``X-Edge-Client-Address``.
+  It wins over everything below, because only the holder of the secret can send
+  it. Independent of how many hosting hops lie between the proxy and here.
 * ``trusted_hops == N``: ``N`` trusted proxies append to ``X-Forwarded-For``;
   the caller is the entry the first of them recorded, ``N`` from the right.
   Anything further left is client-supplied and ignored, so it cannot be used
@@ -51,6 +55,11 @@ def _normalise(raw: str) -> str | None:
 def caller_address(request: Request, trusted_hops: int) -> str:
     """Best available address for the caller, normalised; never empty."""
     peer = request.client.host if request.client else ""
+    edge = getattr(request.state, "edge_client_address", None)
+    if isinstance(edge, str):
+        edge_address = _normalise(edge)
+        if edge_address is not None:
+            return edge_address
     if trusted_hops > 0:
         parts = [
             part.strip()
