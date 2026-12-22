@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse
 from app.api import health as health_api
 from app.api import jobs as jobs_api
 from app.config import Settings, load_settings
+from app.edge import EdgeGateMiddleware
 from app.errors import MESSAGES, STATUS, ErrorCode
 from app.jobs.client import new_salt
 from app.jobs.engines.fake import FakeEngine
@@ -97,7 +98,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         log.info(
             "client identity: %s",
-            "peer address"
+            "edge address (shared secret required)"
+            if settings.edge_secret is not None
+            else "peer address"
             if settings.trusted_proxy_hops == 0
             else f"X-Forwarded-For, {settings.trusted_proxy_hops} trusted proxy hop(s)",
         )
@@ -140,6 +143,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             max_age=600,
         )
 
+    if settings.edge_secret is not None:
+        app.add_middleware(EdgeGateMiddleware, secret=settings.edge_secret)
     app.add_middleware(SecurityHeadersMiddleware)
     app.include_router(health_api.router)
     app.include_router(jobs_api.router)

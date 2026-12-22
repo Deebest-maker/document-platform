@@ -27,6 +27,9 @@ class ErrorCode(StrEnum):
     NOT_READY = "not_ready"
     RATE_LIMITED = "rate_limited"
     UPLOAD_STALLED = "upload_stalled"
+    # The edge secret is required (M8B, ADR-041) and the caller did not send the
+    # right one: the request did not come through the website.
+    FORBIDDEN = "forbidden"
     INTERNAL = "internal"
 
 
@@ -46,6 +49,7 @@ MESSAGES: Final[dict[ErrorCode, str]] = {
         "Wait a moment and try again."
     ),
     ErrorCode.UPLOAD_STALLED: "The upload stopped arriving and was closed.",
+    ErrorCode.FORBIDDEN: "This request did not come through the website.",
     ErrorCode.INTERNAL: "The job could not be processed. Try again later.",
 }
 
@@ -78,5 +82,6 @@ STATUS: Final[dict[ErrorCode, int]] = {
     ErrorCode.NOT_READY: 503,
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.UPLOAD_STALLED: 408,
+    ErrorCode.FORBIDDEN: 403,
     ErrorCode.INTERNAL: 500,
 }

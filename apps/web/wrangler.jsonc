@@ -1,12 +1,26 @@
 {
-  // Static hosting of the site (M8A, ADR-040): the export in ./out, served as
-  // plain files. `_headers` (written by scripts/static-headers.mjs) carries
-  // the security headers. A path that is not a page gets the 404 page with a
-  // 404 status. No code runs on a request for a file.
+  // The site on Cloudflare (M8A, ADR-040; edge proxy M8B, ADR-041).
+  //
+  // Static files from ./out, with `_headers` (written by
+  // scripts/static-headers.mjs) carrying the security headers; a path that is
+  // not a page gets the 404 page with a 404 status. A request for a file runs
+  // no code.
+  //
+  // The one exception is /api/processor/*: only those requests run the Worker in
+  // edge/worker.ts, which forwards them to the Word to PDF processor. Its two
+  // settings are not in this file, because they differ per environment and one
+  // is a secret:
+  //   PROCESSOR_ORIGIN       https address of the processor
+  //   PROCESSOR_EDGE_SECRET  shared secret (>= 32 characters), a Worker secret
+  // Until both are set the proxy answers 503 "not ready" and the other eleven
+  // tools are unaffected.
   "name": "pdfclasp-web",
+  "main": "./edge/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
+    "run_worker_first": ["/api/processor/*"],
   },
 }

@@ -151,8 +151,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # M8B (ADR-041): the edge proxy in front of the real processor. The site's
+  # Worker runs in Cloudflare's own local runtime (wrangler, workerd, fixed
+  # version, test tooling only) and the processor starts the way it does in
+  # production, with the shared secret set. The script converts a document
+  # through both and checks the lock, the limits and the refusals.
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WRANGLER_VERSION: "4.176.0"
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13.15"
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.18"
+          enable-cache: true
+          cache-dependency-glob: services/processor/uv.lock
+      - name: Install the edge runtime's local server
+        run: npm install --prefix "$RUNNER_TEMP/wrangler" --no-audit --no-fund "wrangler@${WRANGLER_VERSION}"
+      - name: Check the proxy against the real processor
+        env:
+          WRANGLER_BIN: ${{ runner.temp }}/wrangler/node_modules/.bin/wrangler
+        run: node --test scripts/edge-integration.mjs
+
   web:
-    needs: [web-quality, web-e2e, web-static]
+    needs: [web-quality, web-e2e, web-static, edge]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -162,11 +195,13 @@ jobs:
           QUALITY: ${{ needs.web-quality.result }}
           E2E: ${{ needs.web-e2e.result }}
           STATIC: ${{ needs.web-static.result }}
+          EDGE: ${{ needs.edge.result }}
         run: |
           echo "web-quality: $QUALITY"
           echo "web-e2e: $E2E"
           echo "web-static: $STATIC"
-          test "$QUALITY" = "success" && test "$E2E" = "success" && test "$STATIC" = "success"
+          echo "edge: $EDGE"
+          test "$QUALITY" = "success" && test "$E2E" = "success" && test "$STATIC" = "success" && test "$EDGE" = "success"
 
   processor:
     runs-on: ubuntu-24.04

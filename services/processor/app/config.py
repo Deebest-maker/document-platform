@@ -35,6 +35,8 @@ _DEFAULT_JOB_CREATE_BURST: Final[int] = 6
 _DEFAULT_JOB_CREATE_REFILL_SECONDS: Final[int] = 10
 _DEFAULT_MAX_ACTIVE_JOBS_PER_CLIENT: Final[int] = 3
 _DEFAULT_RATE_LIMIT_MAX_CLIENTS: Final[int] = 10_000
+# A shared secret shorter than this is guessable by a determined caller.
+_MIN_EDGE_SECRET_LENGTH: Final[int] = 32
 
 
 class Settings(BaseModel):
@@ -100,8 +102,24 @@ class Settings(BaseModel):
     address; too high (or 0 behind a proxy) and every client looks like the proxy.
     """
 
+    edge_secret: str | None = Field(default=None, repr=False)
+    """Shared secret between the website's edge proxy and this service (M8B,
+    ADR-041). When set, every request except `/health/*` must carry it in
+    `X-Edge-Secret`, so the service cannot be used around the website, and the
+    caller's address is read from `X-Edge-Client-Address`, which only a caller
+    holding the secret can set. Unset: no check, and that header is ignored.
+    Never logged, never part of the settings' repr."""
+
     dev_cors_origins: tuple[str, ...] = Field(default=())
     """Only honoured when `environment == "development"`."""
+
+    @field_validator("edge_secret")
+    @classmethod
+    def _edge_secret_is_long_enough(cls, value: str | None) -> str | None:
+        if value is not None and len(value) < _MIN_EDGE_SECRET_LENGTH:
+            msg = f"edge_secret must be at least {_MIN_EDGE_SECRET_LENGTH} characters"
+            raise ValueError(msg)
+        return value
 
     @model_validator(mode="after")
     def _lifetime_outlasts_a_conversion(self) -> Self:
@@ -188,6 +206,7 @@ def load_settings() -> Settings:
             "PROCESSOR_RATE_LIMIT_MAX_CLIENTS", _DEFAULT_RATE_LIMIT_MAX_CLIENTS
         ),
         trusted_proxy_hops=_get_env_int("PROCESSOR_TRUSTED_PROXY_HOPS", 0),
+        edge_secret=os.environ.get("PROCESSOR_EDGE_SECRET") or None,
         dev_cors_origins=os.environ.get("PROCESSOR_DEV_CORS_ORIGINS", ""),  # type: ignore[arg-type]
     )
 
