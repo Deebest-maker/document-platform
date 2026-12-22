@@ -1,7 +1,7 @@
 # M8B Milestone Report: Edge proxy for Word to PDF and the processor host settings
 
 **Date:** 2026-12-22
-**Status:** Implemented; pending Product Owner acceptance
+**Status:** Accepted by the Product Owner on 2026-12-22 (including the extension of ADR-033 decision 2); merged (`c2bfd72`)
 **Preceding slice:** [M8A](M8A-milestone-report.md) (accepted 2026-12-20, merged `cc81d07`; record `37f7222`)
 **Part of:** M8 Staging/Launch (governance §14.4). Second slice.
 **Decision record:** [ADR-041](../adr/041-m8b-edge-proxy-and-processor-host.md)
