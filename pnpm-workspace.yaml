@@ -22,6 +22,8 @@ overrides:
   zod: "4.6.7"
   # Patched release for five undici advisories (GHSA-xjj6-f33q-929c, GHSA-qq8j-7v2v-3rwp, GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm; all in undici's HTTP, TLS and WebSocket clients). undici is reached only through vitest > jsdom (test tooling); no shipped code uses it.
   undici: "8.12.2"
+  # Patched release for GHSA-wp8c-jm64-5g84 (denial of service through incorrect low-surrogate pairing; fixed in 8.1.1). parse5 is reached only through vitest > jsdom (test tooling); no shipped code uses it. A minor bump inside the range jsdom accepts.
+  parse5: "8.1.1"
 
 # These are the only dependency install scripts required by this foundation.
 allowBuilds:
