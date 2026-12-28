@@ -2,12 +2,15 @@
 
 This file is deployment tooling, not part of the processor. It builds the
 processor's own Dockerfile (the same image CI builds and tests) and runs it
-as one Modal web server. The processor code is unchanged.
+as one Modal Server. The processor code is unchanged.
 
 Deploy from the repository root, on a computer where `modal setup` has been
 run (runbook: docs/runbooks/processor-host-modal.md):
 
-    modal deploy deploy/modal-host/processor_app.py
+    modal deploy --strategy recreate deploy/modal-host/processor_app.py
+
+`recreate`, because `max_containers=1` leaves no room for a second container to
+take over during a rolling update.
 
 Settings that matter, and why:
 
@@ -22,14 +25,15 @@ Settings that matter, and why:
   vCPU), so 0.5 is the 1 vCPU chosen in ADR-041 decision 6. Memory is 2 GiB, as
   there. Modal bills the larger of what is requested and what is used; measure
   the real peak and adjust.
-* `timeout=3600`: Modal's default is 300 s. It is not documented whether that
-  ends a web server container that is still serving, and a restart loses every
-  job in memory, so it is set well above the 10-minute job lifetime. A request
-  itself is capped by Modal at 150 s; a conversion plus queue wait is at most
-  140 s (ADR-042).
-* `modal.web_server`, not `app.server`: a Server answers `503` when no
-  container is running instead of waiting for one to start, which would fail
-  the first conversion after every quiet period.
+* `app.server`, not `modal.web_server`: Modal keeps the inputs and outputs of
+  Functions, web functions included, for up to 7 days; it does not store what
+  passes through a Server. The site promises that a file is deleted once it is
+  converted, so only a Server will do (ADR-042 decision 3). A Server answers
+  `503` until a container is up; the site's Worker waits for it
+  (apps/web/edge/processor-proxy.ts).
+* `unauthenticated=True`: the edge secret is the gate (ADR-041 decision 3).
+* `exit_grace_period=150`: a conversion in progress may finish (120 s plus a
+  20 s queue) before a container is stopped.
 * No `region`: choosing one costs extra on Modal. The processing location is
   named in the privacy policy (M8D).
 * `PROCESSOR_EDGE_SECRET` comes from a Modal Secret, never from this file.
@@ -61,7 +65,7 @@ else:
 app = modal.App(APP_NAME)
 
 
-@app.function(
+@app.server(
     image=image,
     secrets=[
         modal.Secret.from_name(SECRET_NAME, required_keys=["PROCESSOR_EDGE_SECRET"])
@@ -70,50 +74,58 @@ app = modal.App(APP_NAME)
     memory=2048,
     max_containers=1,
     scaledown_window=120,
-    timeout=3600,
+    startup_timeout=90,
+    exit_grace_period=150,
+    port=PORT,
+    unauthenticated=True,
 )
-@modal.concurrent(max_inputs=20)
-@modal.web_server(PORT, startup_timeout=90)
-def web() -> None:
-    """Start the processor with the Dockerfile's command and its user.
+class Processor:
+    @modal.enter()
+    def start(self) -> None:
+        """Start the processor with the Dockerfile's command and its user.
 
-    Modal ignores the image's USER instruction and starts this function as root,
-    so the drop to the image's own user happens here. If it cannot be done,
-    Popen raises and nothing is served.
-    """
-    # Only what the processor needs. Modal's own variables stay with root.
-    env = {
-        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "HOME": "/nonexistent",
-        "LANG": "C.UTF-8",
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONUNBUFFERED": "1",
-        "PROCESSOR_ENV": "production",
-        "PROCESSOR_MAX_INFLIGHT_JOBS": "8",
-        "PROCESSOR_EDGE_SECRET": os.environ["PROCESSOR_EDGE_SECRET"],
-    }
-    process = subprocess.Popen(  # noqa: S603 - fixed argument list, no user input
-        [
-            "/app/.venv/bin/uvicorn",
-            "app.main:app",
-            "--host",
-            "0.0.0.0",  # noqa: S104 - Modal's proxy is the only way in
-            "--port",
-            str(PORT),
-            "--no-access-log",
-            "--no-server-header",
-        ],
-        cwd="/app",
-        env=env,
-        user=PROCESSOR_UID,
-        group=PROCESSOR_UID,
-        extra_groups=[],
-    )
-    # Real, effective, saved and filesystem ids, for the deployment check.
-    status = Path(f"/proc/{process.pid}/status").read_text()
-    ids = [
-        " ".join(line.split())
-        for line in status.splitlines()
-        if line.startswith(("Uid:", "Gid:", "Groups:", "CapEff:"))
-    ]
-    print("processor started;", "; ".join(ids), flush=True)
+        Modal ignores the image's USER instruction and starts this method as
+        root, so the drop to the image's own user happens here. If it cannot be
+        done, Popen raises and nothing is served.
+        """
+        # Only what the processor needs. Modal's own variables stay with root.
+        env = {
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "HOME": "/nonexistent",
+            "LANG": "C.UTF-8",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PROCESSOR_ENV": "production",
+            "PROCESSOR_MAX_INFLIGHT_JOBS": "8",
+            "PROCESSOR_EDGE_SECRET": os.environ["PROCESSOR_EDGE_SECRET"],
+        }
+        self.process = subprocess.Popen(  # noqa: S603 - fixed argument list, no user input
+            [
+                "/app/.venv/bin/uvicorn",
+                "app.main:app",
+                "--host",
+                "0.0.0.0",  # noqa: S104 - Modal's proxy is the only way in
+                "--port",
+                str(PORT),
+                "--no-access-log",
+                "--no-server-header",
+            ],
+            cwd="/app",
+            env=env,
+            user=PROCESSOR_UID,
+            group=PROCESSOR_UID,
+            extra_groups=[],
+        )
+        # Real, effective, saved and filesystem ids, for the deployment check.
+        status = Path(f"/proc/{self.process.pid}/status").read_text()
+        ids = [
+            " ".join(line.split())
+            for line in status.splitlines()
+            if line.startswith(("Uid:", "Gid:", "Groups:", "CapEff:"))
+        ]
+        print("processor started;", "; ".join(ids), flush=True)
+
+    @modal.exit()
+    def stop(self) -> None:
+        self.process.terminate()
+        self.process.wait(timeout=20)

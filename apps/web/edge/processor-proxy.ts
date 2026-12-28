@@ -18,7 +18,9 @@
  *   - it fails closed: a missing or malformed origin or secret is "service
  *     unavailable", never an unauthenticated call.
  *
- * Bodies stream through; nothing is buffered, logged or stored here.
+ * Documents stream through; nothing is logged or stored here. Only the tiny body
+ * of the job-creation call is held, so that call can be repeated while the
+ * processor's host starts a container (ADR-042).
  */
 
 /** Settings and bindings of the Worker (see wrangler.jsonc). */
@@ -38,6 +40,9 @@ export const MAX_SMALL_BODY_BYTES = 8 * 1024;
 /** Longer than the processor's conversion timeout plus its queue wait (140 s). */
 export const UPSTREAM_TIMEOUT_MS = 170_000;
 export const MIN_SECRET_LENGTH = 32;
+/** How long the first call waits for the host to start a container (about 7 s measured). */
+export const COLD_START_WAIT_MS = 45_000;
+export const COLD_START_RETRY_MS = 1_500;
 
 const ID = "[A-Za-z0-9_-]{1,64}";
 
@@ -45,6 +50,8 @@ interface Route {
   method: "GET" | "POST" | "PUT" | "DELETE";
   pattern: RegExp;
   maxBodyBytes: number;
+  /** The first call of a conversion: it may find no container running. */
+  startsJob?: true;
 }
 
 const ROUTES: readonly Route[] = [
@@ -52,6 +59,7 @@ const ROUTES: readonly Route[] = [
     method: "POST",
     pattern: /^jobs$/,
     maxBodyBytes: MAX_SMALL_BODY_BYTES,
+    startsJob: true,
   },
   {
     method: "PUT",
@@ -181,6 +189,49 @@ function declaredLength(request: Request): number | null {
   return Number(raw);
 }
 
+/**
+ * A 503 from the host's own proxy (no container is up), not from the processor.
+ * Every answer of the processor carries its security headers (ADR-033); the
+ * host's do not. The host never passed such a request on, so repeating it is safe.
+ */
+function isHostStarting(response: Response): boolean {
+  return (
+    response.status === 503 &&
+    response.headers.get("content-security-policy") !==
+      "default-src 'none'; frame-ancestors 'none'"
+  );
+}
+
+/** The whole body, or null when it is larger than `limit`. */
+async function readSmallBody(
+  body: ReadableStream<Uint8Array>,
+  limit: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return whole;
+}
+
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export async function handleProcessorRequest(
   request: Request,
   env: ProcessorEnv,
@@ -230,7 +281,17 @@ export async function handleProcessorRequest(
     redirect: "manual",
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   };
-  if (hasBody) {
+  if (hasBody && route.startsJob) {
+    let body: Uint8Array<ArrayBuffer> | null;
+    try {
+      body = await readSmallBody(request.body!, route.maxBodyBytes);
+    } catch {
+      return refuse("invalid_input");
+    }
+    if (body === null) return refuse("limit_exceeded");
+    headers.delete("content-length"); // set again from the bytes themselves
+    init.body = body;
+  } else if (hasBody) {
     init.body = request.body;
     init.duplex = "half";
   }
@@ -238,7 +299,22 @@ export async function handleProcessorRequest(
   let upstream: Response;
   try {
     upstream = await fetchImpl(target, init);
+    const giveUpAt = Date.now() + COLD_START_WAIT_MS;
+    while (
+      route.startsJob &&
+      isHostStarting(upstream) &&
+      Date.now() + COLD_START_RETRY_MS <= giveUpAt
+    ) {
+      await upstream.body?.cancel();
+      await pause(COLD_START_RETRY_MS);
+      upstream = await fetchImpl(target, init);
+    }
   } catch {
+    return refuse("not_ready", { "Retry-After": "5" });
+  }
+  // Still starting, or the container is gone: our own answer, not the host's page.
+  if (isHostStarting(upstream)) {
+    await upstream.body?.cancel();
     return refuse("not_ready", { "Retry-After": "5" });
   }
   // The processor never redirects. One that does is not the processor.
