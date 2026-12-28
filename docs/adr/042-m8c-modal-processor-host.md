@@ -1,6 +1,6 @@
 # ADR-042: Modal as the first host of the Word to PDF processor
 
-**Status:** Implemented under the M8 gate; deployed and tested on Modal 2026-12-28; accepted by the Product Owner on 2026-12-28 and merged (PR #49)
+**Status:** Implemented under the M8 gate; accepted by the Product Owner on 2026-12-28 and merged (PR #49). **Amended the same day** (decisions 2, 3 and 4: a Modal Server in place of a web function); the amendment awaits the Product Owner and a redeployment.
 **Date:** 2026-12-28
 **Scope:** Which container host runs the processor for the first two months, how it is configured, what it costs, and what is still unproven. Not in scope: the domain, the Worker's deployment, HTTPS, Search Console (the rest of M8C), and any change to the processor, the Worker or the site.
 **Relates to:** ADR-041 (edge proxy and host settings; this **refines decision 6**, which named Cloud Run first and said any host that runs the image can replace it), ADR-024 (limits, single conversion slot), ADR-033 (abuse controls), governance §9.3 and §14.4
@@ -28,21 +28,25 @@ The Modal figures come from Modal's pricing page and the Product Owner's account
 
 **2. One container, none kept warm.** Jobs live in the processor's memory, so exactly one process owns them (governance §9.3).
 
-| Setting                            | Value                    | Why                                                                                                                                            |
-| ---------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `max_containers`                   | 1                        | One owner of in-memory jobs; also the ceiling on spend.                                                                                        |
-| `min_containers`                   | 0 (default)              | Nothing is billed while nobody converts. The cost is a slow first conversion.                                                                  |
-| `scaledown_window`                 | 120 s                    | Modal's default is 60 s. A person finishing a conversion keeps the container; it also covers the processor's 120 s idle rule for created jobs. |
-| `cpu`, `memory`                    | 0.5 core (1 vCPU), 2 GiB | Same sizes as ADR-041. Modal counts physical cores; 1 core is 2 vCPU.                                                                          |
-| `@modal.concurrent(max_inputs=20)` | 20 requests              | A conversion holds one request while status checks and uploads continue (as ADR-041).                                                          |
-| `PROCESSOR_MAX_INFLIGHT_JOBS`      | 8                        | Bounds the in-memory jobs folder (ADR-041).                                                                                                    |
-| `PROCESSOR_EDGE_SECRET`            | Modal Secret             | Never in the repository, the image or the Worker's file.                                                                                       |
-| Public address                     | yes                      | The edge secret is the gate (ADR-041 decision 3). Modal's own proxy-auth option is not used: the Worker already sends the secret.              |
-| `timeout`                          | 3600 s                   | Modal's default is 300 s. Whether that ends a web server container that is still serving is not documented; a restart loses all jobs.          |
+| Setting                       | Value                    | Why                                                                                                                                            |
+| ----------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max_containers`              | 1                        | One owner of in-memory jobs; also the ceiling on spend.                                                                                        |
+| `min_containers`              | 0 (default)              | Nothing is billed while nobody converts. The cost is a slow first conversion.                                                                  |
+| `scaledown_window`            | 120 s                    | Modal's default is 60 s. A person finishing a conversion keeps the container; it also covers the processor's 120 s idle rule for created jobs. |
+| `cpu`, `memory`               | 0.5 core (1 vCPU), 2 GiB | Same sizes as ADR-041. Modal counts physical cores; 1 core is 2 vCPU.                                                                          |
+| Concurrency                   | not capped by Modal      | `max_concurrency` would answer 429 in place of a queue. The processor bounds jobs, clients and conversions itself (ADR-033).                   |
+| `PROCESSOR_MAX_INFLIGHT_JOBS` | 8                        | Bounds the in-memory jobs folder (ADR-041).                                                                                                    |
+| `PROCESSOR_EDGE_SECRET`       | Modal Secret             | Never in the repository, the image or the Worker's file.                                                                                       |
+| `unauthenticated`             | yes                      | The edge secret is the gate (ADR-041 decision 3).                                                                                              |
+| `exit_grace_period`           | 150 s                    | A running conversion may finish before the container is stopped.                                                                               |
 
-**3. `web_server`, not Modal's newer `Server`.** A Server answers `503` when no container is running, instead of waiting for one to start (Modal's guide). That would fail the first conversion after every quiet period. `web_server` holds the request while the container starts. Modal also advises against `max_containers=1` on a Server.
+**3. A Modal Server, not a web function (amended).** The first version used `modal.web_server`. Modal's data retention table keeps the inputs and outputs of Functions, web functions included, for up to 7 days, which contradicts ADR-021, ADR-032 and what the site tells visitors: the file is deleted once the PDF has arrived, or within about 11 minutes. The same table says request and response contents of Servers are not stored. So the processor runs as an `app.server`. Only synthetic files were sent to the first version; nobody else had its address.
 
-**4. The 150-second request cap fits, narrowly.** Modal ends any web request at 150 s with a `303` redirect to a result address. The processor's longest wait is 120 s conversion plus 20 s queue, 140 s. The Worker does not follow redirects and treats one as "not the processor" (`503 not_ready`, ADR-041 decision 4), so a request that somehow passes 150 s shows "server unavailable" rather than a wrong answer. The first request after a quiet period also waits for the container to start (Modal holds it); that is the small job-creation call, so the start plus a few seconds must fit in 150 s. The conversion call comes later, with the container already up.
+A Server answers `503` while no container is up, instead of holding the request. The Worker therefore repeats the job-creation call, and only that call, every 1.5 s for up to 45 s, when the `503` came from Modal and not from the processor (the processor's answers carry its security headers). The request never reached the processor, so repeating it cannot create two jobs. To repeat it the Worker holds that call's body, at most 8 KiB and never a document. A Modal `503` on any later call means the container, and the job with it, is gone: the visitor sees "server unavailable".
+
+`max_containers=1` stays, although Modal's guide prefers leaving it unset: two containers would each hold different jobs. The price is that a deployment stops the old container first (`--strategy recreate`).
+
+**4. Time limits.** Servers have no documented request limit in Modal, and the 150-second cap of web functions no longer applies. The processor's longest wait is 140 s (120 s conversion, 20 s queue) and the Worker stops at 170 s (ADR-041 decision 4). A container being stopped gives a running request 150 s to finish.
 
 **5. Spend is capped at zero.** The Product Owner enters the card himself (Modal's check fee is 0.50 USD) and sets the workspace spend limit to 0 USD, so only the free 30 USD of credits can be used. When credits run out Modal stops the work that would cost money; Word to PDF shows "server unavailable" and the other eleven tools are unaffected. If the limit will not accept 0, the usage limit is set to 30 USD instead. A card on file is the only exposure; it is never given to Claude.
 
@@ -80,12 +84,14 @@ Answered on 2026-12-28: the build (after naming the package index), Python 3.13,
 ## What changed
 
 - `deploy/modal-host/processor_app.py` (new), `docs/runbooks/processor-host-modal.md` (new), this record, the ADR index and the governance M8 row.
+- `apps/web/edge/processor-proxy.ts`: waits for a cold start (decision 3), with tests.
 - `services/processor/Dockerfile`: `uv sync` names the PyPI index. The first Modal build (2026-12-28) failed because Modal's builder points uv at its own mirror, which uv reports as an out-of-date lockfile. Same locked versions and hashes; a stale lockfile is still refused.
-- No change to the processor's code, `apps/web`, CI or any dependency. The Modal client is installed on the Product Owner's computer only.
+- No change to the processor's code, the site's pages, CI or any dependency. The Modal client is installed on the Product Owner's computer only.
 
 ## Evidence
 
 - The wrapper imports under Modal client 1.7.1 and registers one function; ruff (the processor's configuration) is clean. The SDK's own check reports the `Dockerfile` as multi-stage and builds it as one image.
 - First deployment (2026-12-28, commit `f6a8134`, before decision 7): built and deployed; first call 7.18 s; health 200; no secret 403; two small synthetic files converted in 2.72 s and 2.22 s; one container, no errors.
 - Second deployment (2026-12-28, commit `51b1ddb`, with decision 7): the log shows the web server as user and group 10001 with no capabilities; first call 7.26 s; no secret 403; two conversions in 2.59 s and 2.71 s; one container, no errors. LibreOffice's own user was not read on Modal; in the same test outside Modal it was 10001.
-- Not run: large files on Modal, peak memory, the 150-second behaviour, work stopping at the spend limit.
+- Amendment: the wrapper's start method and a real conversion were run outside Modal as user 10001; the Worker's waiting is covered by unit tests. A Server has not been deployed yet.
+- Not run: large files on Modal, peak memory, work stopping at the spend limit.

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  COLD_START_WAIT_MS,
   MAX_SMALL_BODY_BYTES,
   MAX_UPLOAD_BYTES,
   handleProcessorRequest,
@@ -534,5 +535,88 @@ describe("what comes back", () => {
       expect(text).not.toContain(SECRET);
       expect(text).not.toContain("processor.example.test");
     }
+  });
+});
+
+describe("waiting for the host to start a container (ADR-042)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const hostDown = () => new Response("no container", { status: 503 });
+  const create = { method: "POST", body: '{"tool":"word-to-pdf"}' };
+
+  it("repeats job creation, with the same body and secret, until one is up", async () => {
+    let n = 0;
+    const { calls, impl } = upstream(() =>
+      ++n < 4 ? hostDown() : new Response("{}", { status: 201 }),
+    );
+    const pending = send("/jobs", create, ENV, impl);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await pending).status).toBe(201);
+    expect(calls).toHaveLength(4);
+    for (const call of calls) {
+      expect(new TextDecoder().decode(call.init.body as Uint8Array)).toBe(
+        create.body,
+      );
+      expect(headersSent(call).get("x-edge-secret")).toBe(SECRET);
+    }
+  });
+
+  it("gives up with not_ready, and never shows the host's own page", async () => {
+    const { calls, impl } = upstream(hostDown);
+    const pending = send("/jobs", create, ENV, impl);
+    await vi.advanceTimersByTimeAsync(COLD_START_WAIT_MS + 5_000);
+    const response = await pending;
+    expect(response.status).toBe(503);
+    expect((await response.json()).detail.code).toBe("not_ready");
+    // Within the free plan's 50 outgoing calls per request.
+    expect(calls.length).toBeGreaterThan(10);
+    expect(calls.length).toBeLessThan(45);
+  });
+
+  it("does not repeat the processor's own 503", async () => {
+    const { calls, impl } = upstream(
+      () =>
+        new Response('{"detail":{"code":"not_ready","message":"busy"}}', {
+          status: 503,
+          headers: {
+            "Content-Security-Policy":
+              "default-src 'none'; frame-ancestors 'none'",
+          },
+        }),
+    );
+    const response = await send("/jobs", create, ENV, impl);
+    expect((await response.json()).detail.message).toBe("busy");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("does not repeat an upload or a conversion: that job is gone", async () => {
+    for (const [method, path] of [
+      ["PUT", `/jobs/${JOB}/input`],
+      ["POST", `/jobs/${JOB}/convert`],
+    ]) {
+      const { calls, impl } = upstream(hostDown);
+      const response = await send(path, { method, body: "x" }, ENV, impl);
+      expect((await response.json()).detail.code).toBe("not_ready");
+      expect(calls).toHaveLength(1);
+    }
+  });
+
+  it("refuses an oversized creation body that declares no length", async () => {
+    const { calls, impl } = upstream();
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(MAX_SMALL_BODY_BYTES + 1));
+        controller.close();
+      },
+    });
+    const response = await send(
+      "/jobs",
+      { method: "POST", body, duplex: "half" } as RequestInit,
+      ENV,
+      impl,
+    );
+    expect(response.status).toBe(413);
+    expect(calls).toHaveLength(0);
   });
 });

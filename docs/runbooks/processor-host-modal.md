@@ -40,14 +40,14 @@ To rotate: create the secret again with the new value, deploy, then set the new 
 From the repository root:
 
 ```
-modal deploy deploy/modal-host/processor_app.py
+modal deploy --strategy recreate deploy/modal-host/processor_app.py
 ```
 
-The first build installs LibreOffice and takes several minutes. The command prints the address of the `web` function, ending `.modal.run`. That address, without a path, is the Worker's `PROCESSOR_ORIGIN`.
+The first build installs LibreOffice and takes several minutes. The command prints the address of the `Processor` server. That address, without a path, is the Worker's `PROCESSOR_ORIGIN`.
 
 ## 5. Check before connecting the site
 
-Replace `ADDRESS`. The first call after a quiet period can take a while (cold start); note how long.
+Replace `ADDRESS`. After a quiet period Modal answers `503` until a container is up: repeat the first call every two seconds and note how long it takes.
 
 ```
 curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" ADDRESS/health/live    # 200
