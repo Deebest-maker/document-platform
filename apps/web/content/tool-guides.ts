@@ -69,7 +69,7 @@ export const toolGuides: Readonly<Record<string, ToolGuideContent>> = {
       {
         question: "Is there a limit on how many files I can merge?",
         answer:
-          "Yes. The current limits are shown beside the Merge PDFs button. They keep the work reliable inside a single browser tab.",
+          "Yes. The current limits are shown under the file picker. They keep the work reliable inside a single browser tab.",
       },
     ],
   },
