@@ -632,13 +632,12 @@ describe("M6C: claims stay honest and in step with the product", () => {
         `cleanup runs every minute[^.]*within about ${ABANDONED_JOB_MAX_MINUTES} minutes`,
       ),
     );
-    expect(text).toMatch(/not shared with third parties/);
+    expect(text).toMatch(/run for us by hosting companies/);
+    expect(text).toMatch(/used only to make your PDF/);
     expect(text).toContain("Processed on your device");
     expect(text).toContain("Secure server processing");
-    // The Privacy page is still a draft; the guide defers to it for what is open.
-    expect(text).toMatch(/still undecided/);
-    expect(text).toMatch(/final deletion wording/);
-    expect(text).toMatch(/operating limits/);
+    expect(text).toMatch(/Privacy page is the full policy/);
+    expect(text).not.toMatch(/undecided/);
   });
 
   it("is honest that OCR is not available, and that PDF to Word is not", () => {

@@ -39,7 +39,7 @@ export function getPrivacyPresentation(
     return {
       label: "Secure server processing",
       explanation:
-        "Your file is uploaded to our processing server over an encrypted connection, converted, and deleted automatically. The file is never shared with third parties.",
+        "Your file is uploaded to our processing server over an encrypted connection, converted, and deleted automatically. Hosting companies run the server for us. Your file is used only to make your PDF.",
     };
   return privacy[mode];
 }

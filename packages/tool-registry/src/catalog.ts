@@ -124,7 +124,7 @@ export const tools: readonly ToolDefinition[] = [
     acceptedTypes: pdf,
     processingMode: "LOCAL",
     relatedSlugs: ["extract-pdf-pages", "merge-pdf"],
-    featured: false,
+    featured: true,
     availability: "available",
     limits: {
       ...localPageLimits,
@@ -192,7 +192,7 @@ export const tools: readonly ToolDefinition[] = [
     acceptedTypes: pdf,
     processingMode: "SERVER",
     relatedSlugs: ["word-to-pdf", "pdf-to-text"],
-    featured: true,
+    featured: false,
     availability: "planned",
   },
   {

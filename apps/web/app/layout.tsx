@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
-import { availabilityStatus } from "../lib/availability";
 import { getSiteConfig } from "../lib/site";
 import {
   DEFAULT_DESCRIPTION,
@@ -33,12 +32,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <SiteHeader />
-        <aside className="preview-strip" aria-label="Product preview status">
-          <div className="page-width">
-            <strong>Product preview</strong>
-            <span>{availabilityStatus()}</span>
-          </div>
-        </aside>
         <main
           id="main-content"
           tabIndex={-1}

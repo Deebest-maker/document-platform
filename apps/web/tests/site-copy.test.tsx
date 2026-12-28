@@ -2,11 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { tools, type ToolDefinition } from "@document-platform/tool-registry";
 import AboutPage from "../app/about/page";
+import ContactPage from "../app/contact/page";
 import HomePage from "../app/page";
 import PrivacyPage from "../app/privacy/page";
 import TermsPage from "../app/terms/page";
 import ToolsPage, { metadata as toolsMetadata } from "../app/tools/page";
 import RootLayout from "../app/layout";
+import { CONTACT_EMAIL } from "../lib/contact";
 import { SiteFooter } from "../components/site-footer";
 import {
   ABANDONED_JOB_IDLE_MINUTES,
@@ -93,7 +95,7 @@ describe("availability wording helpers", () => {
     const s = getAvailabilitySummary(records);
     expect(s).toMatchObject({ available: 3, local: 2, server: 1, planned: 1 });
     expect(availabilityStatus(s)).toBe(
-      "Two tools work on your device. C uses our server. Another tool is planned.",
+      "Two tools work on your device. C uses our server.",
     );
     expect(availabilityBreakdown(s)).toBe(
       "Three tools are available: two work on your device and C uploads your file to our server.",
@@ -123,7 +125,7 @@ describe("availability wording helpers", () => {
       record("e", "LOCAL", "planned"),
     ]);
     expect(availabilityStatus(twoServer)).toBe(
-      "One tool works on your device. B and C use our server. Other tools are planned.",
+      "One tool works on your device. B and C use our server.",
     );
     expect(availabilityBreakdown(twoServer)).toBe(
       "Three tools are available: one works on your device and B and C upload your files to our server.",
@@ -166,7 +168,7 @@ describe("site copy follows the registry", () => {
     expect(toolsMetadata.description).toContain(availabilityBreakdown(summary));
   });
 
-  it("shows the same availability line in the preview banner and the footer", () => {
+  it("shows the availability line in the footer of every page", () => {
     const status = availabilityStatus(summary);
     expect(textOf(pages.layout())).toContain(status);
     expect(textOf(pages.footer())).toContain(status);
@@ -213,10 +215,9 @@ describe("site copy follows the registry", () => {
     expect(text).not.toMatch(/before server tools become available/i);
   });
 
-  it("Home and Privacy label the local and server modes as live, hybrid as planned", () => {
+  it("Home and Privacy explain the modes in use, and no planned one", () => {
     for (const html of [pages.home(), pages.privacy()]) {
-      // Only the mode explanations: the home page also lists PDF to Word,
-      // a planned server tool that is correctly labelled "Planned".
+      // Only the mode explanations, not the tool cards.
       const block = html.match(
         /<div class="privacy-explanations">((?:(?!<\/div>).)*)<\/div>/s,
       );
@@ -224,11 +225,7 @@ describe("site copy follows the registry", () => {
       const text = textOf(block![1]);
       expect(text).toContain("Processed on your device");
       expect(text).toContain("Secure server processing");
-      expect(text).toContain(
-        "Planned: processing location depends on the operation/options",
-      );
-      expect(text).not.toContain("Planned: server processing");
-      expect(text).not.toContain("Planned: processed on your device");
+      expect(text).not.toContain("Planned");
     }
   });
 
@@ -267,5 +264,45 @@ describe("site copy follows the registry", () => {
         ).toBe(true);
       }
     }
+  });
+});
+
+describe("launch copy (M8D, ADR-043)", () => {
+  const text = (page: React.ReactElement) => textOf(renderToStaticMarkup(page));
+
+  it("no public page still calls itself a preview, a draft or a placeholder", () => {
+    for (const page of [
+      <HomePage key="h" />,
+      <AboutPage key="a" />,
+      <PrivacyPage key="p" />,
+      <TermsPage key="t" />,
+      <ContactPage key="c" />,
+      <RootLayout key="l">
+        <p>content</p>
+      </RootLayout>,
+    ])
+      expect(text(page)).not.toMatch(
+        /product preview|draft|placeholder|in progress|undecided|not (?:been )?(?:finalized|approved)|coming soon/i,
+      );
+  });
+
+  it("gives one contact address, as a working mail link", () => {
+    for (const Page of [ContactPage, PrivacyPage, TermsPage])
+      expect(renderToStaticMarkup(<Page />)).toContain(
+        `href="mailto:${CONTACT_EMAIL}"`,
+      );
+  });
+
+  it("Privacy names every company that handles data, and the ad disclosures", () => {
+    const policy = text(<PrivacyPage />);
+    for (const name of ["Cloudflare", "Modal", "Google"])
+      expect(policy).toContain(name);
+    expect(policy).toMatch(
+      /Third-party vendors, including Google, use cookies/,
+    );
+    expect(policy).toMatch(/turn off personalized ads/);
+    const html = renderToStaticMarkup(<PrivacyPage />);
+    expect(html).toContain("https://adssettings.google.com");
+    expect(html).toContain("https://www.aboutads.info");
   });
 });

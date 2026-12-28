@@ -9,6 +9,7 @@
  */
 
 import {
+  processingModes,
   tools,
   type PageAvailability,
   type ProcessingMode,
@@ -113,7 +114,16 @@ export function getModeAvailability(
     : "planned";
 }
 
-/** "Eleven tools work on your device. Word to PDF uses our server. …" */
+/** The processing modes that at least one available tool uses. */
+export function getLiveModes(
+  records: readonly ToolDefinition[] = tools,
+): readonly ProcessingMode[] {
+  return processingModes.filter(
+    (mode) => getModeAvailability(mode, records) === "available",
+  );
+}
+
+/** "Eleven tools work on your device. Word to PDF uses our server." */
 export function availabilityStatus(summary = getAvailabilitySummary()) {
   const sentences = [
     `${capitalise(countWord(summary.local))} ${toolNoun(summary.local)} ${
@@ -123,12 +133,6 @@ export function availabilityStatus(summary = getAvailabilitySummary()) {
   if (summary.server > 0)
     sentences.push(
       `${listTitles(summary.serverTitles)} ${summary.server === 1 ? "uses" : "use"} our server.`,
-    );
-  if (summary.planned > 0)
-    sentences.push(
-      summary.planned === 1
-        ? `${summary.available > 0 ? "Another" : "The"} tool is planned.`
-        : `${summary.available > 0 ? "Other" : "The"} tools are planned.`,
     );
   return sentences.join(" ");
 }
