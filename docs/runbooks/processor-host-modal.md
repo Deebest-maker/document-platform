@@ -1,6 +1,6 @@
 # Runbook: the Word to PDF processor on Modal
 
-**Status:** written for ADR-042 (proposed); each step is confirmed at the first deployment.
+**Status:** used for the first two deployments on 2026-12-28 (ADR-042, accepted). On Windows use `python -m modal` in place of `modal`.
 **Who does what:** The Product Owner enters payment details, signs in, creates the secret and runs the deploy himself. Engineering never receives card details, the secret or a Modal token. This replaces section 1 to 3 of `processor-host.md`; its section 4 checks and settings reference still apply.
 
 ## 1. Account (Product Owner)

@@ -1,6 +1,6 @@
 # ADR-042: Modal as the first host of the Word to PDF processor
 
-**Status:** Proposed under the M8 gate; written 2026-12-28; awaiting the Product Owner's acceptance. First deployed and tested on Modal the same day.
+**Status:** Implemented under the M8 gate; deployed and tested on Modal 2026-12-28; accepted by the Product Owner on 2026-12-28 and merged (PR #49)
 **Date:** 2026-12-28
 **Scope:** Which container host runs the processor for the first two months, how it is configured, what it costs, and what is still unproven. Not in scope: the domain, the Worker's deployment, HTTPS, Search Console (the rest of M8C), and any change to the processor, the Worker or the site.
 **Relates to:** ADR-041 (edge proxy and host settings; this **refines decision 6**, which named Cloud Run first and said any host that runs the image can replace it), ADR-024 (limits, single conversion slot), ADR-033 (abuse controls), governance §9.3 and §14.4
@@ -54,7 +54,9 @@ The Modal figures come from Modal's pricing page and the Product Owner's account
 
 At Modal's published per-second rates (third-party summary, unchecked): CPU about 0.0000131 USD per core-second, memory about 0.00000222 USD per GiB-second. For 0.5 core and 2 GiB that is about 0.04 USD per container-hour, so 30 USD buys about 750 container-hours a month. A single conversion with an empty container before and after keeps it up about 150 s (about 0.0017 USD), so roughly 18,000 isolated conversions a month, more when conversions arrive close together. Neither number is a promise; the Modal usage page is the measure.
 
-## Not proven yet (the first deployment is the test)
+## Questions the first deployment had to answer
+
+Answered on 2026-12-28: the build (after naming the package index), Python 3.13, LibreOffice, the cold start (about 7 s) and the card check. The rest stay open.
 
 | Question                                                                           | If it fails                                                                           |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -85,5 +87,5 @@ At Modal's published per-second rates (third-party summary, unchecked): CPU abou
 
 - The wrapper imports under Modal client 1.7.1 and registers one function; ruff (the processor's configuration) is clean. The SDK's own check reports the `Dockerfile` as multi-stage and builds it as one image.
 - First deployment (2026-12-28, commit `f6a8134`, before decision 7): built and deployed; first call 7.18 s; health 200; no secret 403; two small synthetic files converted in 2.72 s and 2.22 s; one container, no errors.
-- Decision 7 was tested with real LibreOffice outside Modal; the redeployment on Modal is still to be checked.
+- Second deployment (2026-12-28, commit `51b1ddb`, with decision 7): the log shows the web server as user and group 10001 with no capabilities; first call 7.26 s; no secret 403; two conversions in 2.59 s and 2.71 s; one container, no errors. LibreOffice's own user was not read on Modal; in the same test outside Modal it was 10001.
 - Not run: large files on Modal, peak memory, the 150-second behaviour, work stopping at the spend limit.
