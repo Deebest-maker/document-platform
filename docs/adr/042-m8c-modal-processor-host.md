@@ -24,7 +24,7 @@ The Modal figures come from Modal's pricing page and the Product Owner's account
 
 ## Decisions
 
-**1. Modal runs the processor, and the processor does not change.** `deploy/modal-host/processor_app.py` builds the processor's own `Dockerfile` (the image CI already builds and tests) and starts the same `uvicorn` command as the image's `CMD`. The Worker (ADR-041) calls the `*.modal.run` address as its `PROCESSOR_ORIGIN`. The file is deployment tooling and is not in the image.
+**1. Modal runs the processor, and the processor's code does not change.** `deploy/modal-host/processor_app.py` builds the processor's own `Dockerfile` (the image CI already builds and tests) and starts the same `uvicorn` command as the image's `CMD`. The Worker (ADR-041) calls the `*.modal.run` address as its `PROCESSOR_ORIGIN`. The file is deployment tooling and is not in the image.
 
 **2. One container, none kept warm.** Jobs live in the processor's memory, so exactly one process owns them (governance §9.3).
 
@@ -76,7 +76,8 @@ At Modal's published per-second rates (third-party summary, unchecked): CPU abou
 ## What changed
 
 - `deploy/modal-host/processor_app.py` (new), `docs/runbooks/processor-host-modal.md` (new), this record, the ADR index and the governance M8 row.
-- No change to `services/processor`, `apps/web`, CI or any dependency of the site. The Modal client is installed on the Product Owner's computer only.
+- `services/processor/Dockerfile`: `uv sync` names the PyPI index. The first Modal build (2026-12-28) failed because Modal's builder points uv at its own mirror, which uv reports as an out-of-date lockfile. Same locked versions and hashes; a stale lockfile is still refused.
+- No change to the processor's code, `apps/web`, CI or any dependency. The Modal client is installed on the Product Owner's computer only.
 
 ## Evidence
 
