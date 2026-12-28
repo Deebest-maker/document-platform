@@ -1,6 +1,6 @@
 # ADR-043: Launch content: contact, privacy policy, terms and home copy
 
-**Status:** Proposed under the M8 gate (M8D approved to start 2026-12-28); awaiting the Product Owner's review of the text
+**Status:** Implemented under the M8 gate; accepted by the Product Owner on 2026-12-28 and merged (PR #51)
 **Date:** 2026-12-28
 **Scope:** What the public pages say at launch. Not in scope: ads code, `ads.txt`, a consent tool or any security-policy change (M9).
 **Relates to:** ADR-030 (copy follows the registry), ADR-032 (retention), ADR-039 (brand), ADR-041 and ADR-042 (edge proxy, processor host)
@@ -16,9 +16,8 @@
 ## Before the domain goes live
 
 - The address must receive a test message.
-- ADR-042's amendment (Modal Server) must be deployed: the retention wording is true only then.
 - Cloudflare's Email Address Obfuscation must be off for the zone: it rewrites addresses in pages and adds a script that the page security policy would block.
 
 ## Limits
 
-- The text was not reviewed by a lawyer. The policy does not name a legal person or country of the operator; some privacy laws (such as the GDPR) expect that. The Product Owner decides.
+- The text was not reviewed by a lawyer. The policy does not name a legal person or country of the operator, although some privacy laws (such as the GDPR) expect that: the Product Owner was told and chose not to publish his name (2026-12-28).
