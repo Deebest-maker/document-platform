@@ -635,7 +635,7 @@ export const learnArticles: readonly LearnArticle[] = [
         heading: "The tool that uploads",
         blocks: [
           "{tool:word-to-pdf} is the one exception. Converting a Word document faithfully needs a full word-processing engine, and ours is LibreOffice running on our server, so the file goes there to be converted.",
-          `Word to PDF tells you about the upload before anything is sent. Your file is encrypted on its way to our server, converted there and deleted once the PDF has reached your browser. If a conversion is abandoned, say because the tab is closed before the PDF arrives, an automatic cleanup removes the file after ${ABANDONED_JOB_IDLE_MINUTES} idle minutes. The cleanup runs every minute, so the file should be gone within about ${ABANDONED_JOB_MAX_MINUTES} minutes. The server is run for us by hosting companies, which the {page:/privacy|Privacy page} names, and the file is used only to make your PDF.`,
+          `Word to PDF tells you about the upload before anything is sent. Your file is encrypted on its way to our server, converted there and deleted once the PDF has reached your browser. If a conversion is abandoned, say because the tab is closed before the PDF arrives, an automatic cleanup removes the file after ${ABANDONED_JOB_IDLE_MINUTES} idle minutes. The cleanup runs every minute, so the file should be gone within about ${ABANDONED_JOB_MAX_MINUTES} minutes. The server is run for us by hosting companies, which our privacy policy names, and the file is used only to make your PDF.`,
           "Word to PDF deserves the same care as any other upload, so if a document is too sensitive to send anywhere, convert it on a computer you control instead.",
         ],
       },

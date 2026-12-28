@@ -1288,6 +1288,13 @@ nav a {
   margin-top: var(--space-12);
   max-width: 44rem;
 }
+/* On a phone the guide starts near the fold. The room keeps most of it below, so
+   it moves little on screen when page previews appear above it (ADR-037). */
+@media (max-width: 40rem) {
+  .tool-guide {
+    margin-top: calc(var(--space-16) + var(--space-8));
+  }
+}
 .tool-guide section + section {
   margin-top: var(--space-8);
 }
