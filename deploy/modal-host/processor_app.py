@@ -46,6 +46,7 @@ import modal
 APP_NAME = "pdfclasp-processor"
 SECRET_NAME = "pdfclasp-processor"
 PORT = 8000
+PROCESSOR_UID = 10001  # the Dockerfile's `processor` user and group
 
 if modal.is_local():
     # Only the computer running `modal deploy` needs the repository layout.
@@ -74,13 +75,24 @@ app = modal.App(APP_NAME)
 @modal.concurrent(max_inputs=20)
 @modal.web_server(PORT, startup_timeout=90)
 def web() -> None:
-    """Start the processor exactly as the Dockerfile's CMD does."""
+    """Start the processor with the Dockerfile's command and its user.
+
+    Modal ignores the image's USER instruction and starts this function as root,
+    so the drop to the image's own user happens here. If it cannot be done,
+    Popen raises and nothing is served.
+    """
+    # Only what the processor needs. Modal's own variables stay with root.
     env = {
-        **os.environ,
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "HOME": "/nonexistent",
+        "LANG": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUNBUFFERED": "1",
         "PROCESSOR_ENV": "production",
         "PROCESSOR_MAX_INFLIGHT_JOBS": "8",
+        "PROCESSOR_EDGE_SECRET": os.environ["PROCESSOR_EDGE_SECRET"],
     }
-    subprocess.Popen(  # noqa: S603 - fixed argument list, no user input
+    process = subprocess.Popen(  # noqa: S603 - fixed argument list, no user input
         [
             "/app/.venv/bin/uvicorn",
             "app.main:app",
@@ -93,4 +105,15 @@ def web() -> None:
         ],
         cwd="/app",
         env=env,
+        user=PROCESSOR_UID,
+        group=PROCESSOR_UID,
+        extra_groups=[],
     )
+    # Real, effective, saved and filesystem ids, for the deployment check.
+    status = Path(f"/proc/{process.pid}/status").read_text()
+    ids = [
+        " ".join(line.split())
+        for line in status.splitlines()
+        if line.startswith(("Uid:", "Gid:", "Groups:", "CapEff:"))
+    ]
+    print("processor started;", "; ".join(ids), flush=True)

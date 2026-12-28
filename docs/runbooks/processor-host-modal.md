@@ -55,6 +55,8 @@ curl -s -o /dev/null -w "%{http_code}\n" ADDRESS/health/ready                   
 curl -s -o /dev/null -w "%{http_code}\n" -X POST ADDRESS/v1/jobs                # 403: no secret
 ```
 
+Run `modal app logs pdfclasp-processor`. The `processor started` line must show `Uid: 10001 10001 10001 10001`. If it shows 0, stop the app (section 6).
+
 In the Modal dashboard, Apps, `pdfclasp-processor`: confirm **one** container at most, and read the logs for errors. Then convert a real Word file through the site (rest of M8C) and record: the first conversion after 15 quiet minutes, a 50-page and a 1,000-page file, the peak memory, and the credits used.
 
 If the build fails on the `Dockerfile`, or LibreOffice does not start, stop and report the log. Nothing is lost: the fallbacks are in ADR-042.

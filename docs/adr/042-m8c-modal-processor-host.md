@@ -1,6 +1,6 @@
 # ADR-042: Modal as the first host of the Word to PDF processor
 
-**Status:** Proposed under the M8 gate; written 2026-12-28; awaiting the Product Owner's acceptance. Nothing here has been deployed or run on Modal yet.
+**Status:** Proposed under the M8 gate; written 2026-12-28; awaiting the Product Owner's acceptance. First deployed and tested on Modal the same day.
 **Date:** 2026-12-28
 **Scope:** Which container host runs the processor for the first two months, how it is configured, what it costs, and what is still unproven. Not in scope: the domain, the Worker's deployment, HTTPS, Search Console (the rest of M8C), and any change to the processor, the Worker or the site.
 **Relates to:** ADR-041 (edge proxy and host settings; this **refines decision 6**, which named Cloud Run first and said any host that runs the image can replace it), ADR-024 (limits, single conversion slot), ADR-033 (abuse controls), governance §9.3 and §14.4
@@ -48,6 +48,8 @@ The Modal figures come from Modal's pricing page and the Product Owner's account
 
 **6. Disclosure.** Word to PDF sends the file to Modal's servers (region chosen by Modal; not pinned, because pinning costs extra). The privacy policy written in M8D names Cloudflare (site and relay) and Modal (processor), says the file is deleted when the job ends, and states the processing region once it is known. The "server processing" label on the tool page already says the file leaves the device.
 
+**7. The processor does not run as root.** Modal ignores the Dockerfile's `USER` instruction, so the first deployment most likely ran as root. The wrapper now starts the processor as the image's own user (10001), with no extra groups and only the environment variables it needs. If that fails, nothing is served. The start line in the log shows the ids. Modal's small launcher still runs as root; it does not open documents.
+
 ## Cost (estimate, to be replaced by the first month's usage page)
 
 At Modal's published per-second rates (third-party summary, unchecked): CPU about 0.0000131 USD per core-second, memory about 0.00000222 USD per GiB-second. For 0.5 core and 2 GiB that is about 0.04 USD per container-hour, so 30 USD buys about 750 container-hours a month. A single conversion with an empty container before and after keeps it up about 150 s (about 0.0017 USD), so roughly 18,000 isolated conversions a month, more when conversions arrive close together. Neither number is a promise; the Modal usage page is the measure.
@@ -82,4 +84,6 @@ At Modal's published per-second rates (third-party summary, unchecked): CPU abou
 ## Evidence
 
 - The wrapper imports under Modal client 1.7.1 and registers one function; ruff (the processor's configuration) is clean. The SDK's own check reports the `Dockerfile` as multi-stage and builds it as one image.
-- Not run: a Modal build, a deployment, LibreOffice on Modal, a cold start, the 150-second behaviour, the spend limit. These are the first-deployment checks in the runbook.
+- First deployment (2026-12-28, commit `f6a8134`, before decision 7): built and deployed; first call 7.18 s; health 200; no secret 403; two small synthetic files converted in 2.72 s and 2.22 s; one container, no errors.
+- Decision 7 was tested with real LibreOffice outside Modal; the redeployment on Modal is still to be checked.
+- Not run: large files on Modal, peak memory, the 150-second behaviour, work stopping at the spend limit.
