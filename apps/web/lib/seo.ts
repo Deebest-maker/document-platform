@@ -21,9 +21,9 @@ import { getSiteConfig, type SiteConfig } from "./site";
  * this brand and nothing else: no person's name is published as an author.
  */
 export const SITE_NAME = "PDF Clasp";
-export const DEFAULT_TITLE = `${SITE_NAME} — Preview`;
+export const DEFAULT_TITLE = `${SITE_NAME} — PDF tools that work in your browser`;
 export const DEFAULT_DESCRIPTION =
-  "Merge, split, or organize PDFs on your device and explore the planned document toolkit.";
+  "Free tools to merge, split, compress, convert and organize PDFs. Most of them work in your browser, so your files are not uploaded.";
 
 /** Static pages that exist for visitors and are meant to be found by search. */
 export const STATIC_INDEXABLE_PATHS = [

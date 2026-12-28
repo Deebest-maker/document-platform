@@ -69,7 +69,7 @@ export const toolGuides: Readonly<Record<string, ToolGuideContent>> = {
       {
         question: "Is there a limit on how many files I can merge?",
         answer:
-          "Yes. The current limits are shown beside the Merge PDFs button. They keep the work reliable inside a single browser tab.",
+          "Yes. The current limits are shown under the file picker. They keep the work reliable inside a single browser tab.",
       },
     ],
   },
@@ -256,7 +256,7 @@ export const toolGuides: Readonly<Record<string, ToolGuideContent>> = {
       {
         question: "Is it safe to upload my document?",
         answer:
-          "The file travels over an encrypted connection, is converted on our own server, and is deleted once you have downloaded the result. It is not shared with third parties. If you would rather not upload a particular file, do not use this tool; the other available tools work entirely on your device.",
+          "The file travels over an encrypted connection, is converted on a server that a hosting company, Modal, runs for us, and is deleted once you have downloaded the result. It is used only to make your PDF. If you would rather not upload a particular file, do not use this tool; the other available tools work entirely on your device.",
       },
       {
         question: "Why does my PDF look different from the Word file?",

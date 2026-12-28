@@ -91,6 +91,15 @@ export function MergeWorkspace({
         help="Select files or drop them here. Nothing is uploaded."
         onFiles={(files) => session.add(files)}
       />
+      {/* Beside the picker, above the list: they stay still when files arrive. */}
+      <p className="small-copy merge-limits">
+        Current limits: {limits.maxFiles} files ·{" "}
+        {formatBytes(limits.maxFileBytes)} per file ·{" "}
+        {formatBytes(limits.maxTotalBytes)} combined · {limits.maxPages} pages ·{" "}
+        {formatBytes(limits.maxOutputBytes)} output. Password-protected PDFs are
+        not supported.
+      </p>
+      <p className="small-copy">{support}</p>
       {current.rows.length > 0 && (
         <>
           <p className="selection-summary">
@@ -176,14 +185,6 @@ export function MergeWorkspace({
       {current.rows.length === 1 && (
         <p className="small-copy">Add one more PDF to continue.</p>
       )}
-      <p className="small-copy merge-limits">
-        Current limits: {limits.maxFiles} files ·{" "}
-        {formatBytes(limits.maxFileBytes)} per file ·{" "}
-        {formatBytes(limits.maxTotalBytes)} combined · {limits.maxPages} pages ·{" "}
-        {formatBytes(limits.maxOutputBytes)} output. Password-protected PDFs are
-        not supported.
-      </p>
-      <p className="small-copy">{support}</p>
     </>
   );
   return (

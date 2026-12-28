@@ -3,7 +3,6 @@ import { SiteLink } from "../components/site-link";
 import {
   categories,
   getToolHref,
-  processingModes,
   tools,
 } from "@document-platform/tool-registry";
 import { PrivacyIndicator } from "@document-platform/ui";
@@ -15,6 +14,7 @@ import {
   capitalise,
   countWord,
   getAvailabilitySummary,
+  getLiveModes,
   getModeAvailability,
 } from "../lib/availability";
 import { DEFAULT_DESCRIPTION, seoMetadata } from "../lib/seo";
@@ -28,21 +28,22 @@ export const metadata: Metadata = seoMetadata({
 
 export default function HomePage() {
   const summary = getAvailabilitySummary();
+  const liveModes = getLiveModes();
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
       <section className="home-hero" aria-labelledby="home-heading">
         <div>
-          <p className="eyebrow">A document toolkit, in progress</p>
+          <p className="eyebrow">Free PDF and document tools</p>
           <h1 id="home-heading">
             Find the right tool
             <br className="desktop-break" /> for your document.
           </h1>
           <p className="intro">
-            Merge files or organize PDF pages on your device. Explore the tools
-            planned for other everyday file tasks, with processing locations
-            clearly explained.
+            Merge, split, compress, convert and organize PDFs. No account is
+            needed, and every tool tells you where your file is processed before
+            you use it.
           </p>
           <SiteLink className="text-link" href="/tools">
             Browse all tools <span aria-hidden="true">→</span>
@@ -118,21 +119,20 @@ export default function HomePage() {
           <p className="eyebrow">Privacy, explained</p>
           <h2 id="privacy-heading">
             Know where your
-            <br className="desktop-break" /> document would go.
+            <br className="desktop-break" /> document goes.
           </h2>
           <p>
             {capitalise(countWord(summary.local))} tools run in your browser
             without uploading your documents or images. Word to PDF is the
             exception: it uploads your file to our server to convert it, and
-            says so before you upload. Other tools are planned; their labels
-            explain the intended processing location.
+            says so before you upload.
           </p>
           <SiteLink className="text-link" href="/privacy">
             Read about privacy <span aria-hidden="true">→</span>
           </SiteLink>
         </div>
         <div className="privacy-explanations">
-          {processingModes.map((mode) => (
+          {liveModes.map((mode) => (
             <PrivacyIndicator
               key={mode}
               processingMode={mode}

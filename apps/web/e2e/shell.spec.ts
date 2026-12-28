@@ -95,13 +95,19 @@ test("unpublished tools return 404 rather than bulk placeholders", async ({
   }
 });
 
-test("trust navigation leads to clearly qualified pages", async ({ page }) => {
+test("trust navigation leads to finished pages", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("navigation", { name: "Trust and legal" });
-  for (const name of ["About", "Privacy", "Terms", "Contact"]) {
+  for (const [name, heading] of [
+    ["About", "About PDF Clasp"],
+    ["Privacy", "Know where the work happens"],
+    ["Terms", "Terms of use"],
+    ["Contact", "Contact PDF Clasp"],
+  ]) {
     await footer.getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("main")).toContainText(
-      /preview|draft|placeholder/i,
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.getByRole("main")).not.toContainText(
+      /product preview|draft|placeholder/i,
     );
   }
 });

@@ -1,6 +1,6 @@
 # ADR-042: Modal as the first host of the Word to PDF processor
 
-**Status:** Implemented under the M8 gate; accepted by the Product Owner on 2026-12-28 and merged (PR #49). **Amended the same day** (decisions 2, 3 and 4: a Modal Server in place of a web function); the amendment awaits the Product Owner and a redeployment.
+**Status:** Implemented under the M8 gate; accepted by the Product Owner on 2026-12-28 and merged (PR #49). **Amended the same day** (decisions 2, 3 and 4: a Modal Server in place of a web function); the amendment was deployed, tested, accepted and merged the same day (PR #50).
 **Date:** 2026-12-28
 **Scope:** Which container host runs the processor for the first two months, how it is configured, what it costs, and what is still unproven. Not in scope: the domain, the Worker's deployment, HTTPS, Search Console (the rest of M8C), and any change to the processor, the Worker or the site.
 **Relates to:** ADR-041 (edge proxy and host settings; this **refines decision 6**, which named Cloud Run first and said any host that runs the image can replace it), ADR-024 (limits, single conversion slot), ADR-033 (abuse controls), governance §9.3 and §14.4
@@ -93,5 +93,6 @@ Answered on 2026-12-28: the build (after naming the package index), Python 3.13,
 - The wrapper imports under Modal client 1.7.1 and registers one function; ruff (the processor's configuration) is clean. The SDK's own check reports the `Dockerfile` as multi-stage and builds it as one image.
 - First deployment (2026-12-28, commit `f6a8134`, before decision 7): built and deployed; first call 7.18 s; health 200; no secret 403; two small synthetic files converted in 2.72 s and 2.22 s; one container, no errors.
 - Second deployment (2026-12-28, commit `51b1ddb`, with decision 7): the log shows the web server as user and group 10001 with no capabilities; first call 7.26 s; no secret 403; two conversions in 2.59 s and 2.71 s; one container, no errors. LibreOffice's own user was not read on Modal; in the same test outside Modal it was 10001.
-- Amendment: the wrapper's start method and a real conversion were run outside Modal as user 10001; the Worker's waiting is covered by unit tests. A Server has not been deployed yet.
+- Amendment: the wrapper's start method and a real conversion were run outside Modal as user 10001; the Worker's waiting is covered by unit tests.
+- Server deployment (2026-12-28, commit `94accff`), through the site: warm job creation 1.21 s; four conversions that began with no container running took 6.67 to 8.89 s to create the job, all `201`; conversions 2.4 to 3.0 s; user 10001 with no capabilities; one container at most; no errors; the first version's address answers 404. One earlier first request, on the web function, took 36 s; not explained and not seen again.
 - Not run: large files on Modal, peak memory, work stopping at the spend limit.

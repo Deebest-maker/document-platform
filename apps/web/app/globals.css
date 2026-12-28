@@ -117,21 +117,6 @@ nav a {
   font-size: 0.875rem;
   text-decoration: none;
 }
-.preview-strip {
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}
-.preview-strip .page-width {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  padding-block: var(--space-3);
-}
-.preview-strip strong {
-  color: var(--color-text);
-  font-weight: 600;
-}
 .main-content {
   flex: 1;
   padding-block: var(--space-12) var(--space-16);
@@ -404,6 +389,14 @@ nav a {
 }
 .reading-page h2 {
   margin-block: var(--space-8) var(--space-4);
+}
+.reading-page ul {
+  margin-block: var(--space-4);
+  padding-left: var(--space-6);
+  list-style: disc;
+}
+.reading-page li {
+  margin-block: var(--space-2);
 }
 .reading-page .privacy-explanations {
   margin-block: var(--space-6);
@@ -1294,6 +1287,13 @@ nav a {
 .tool-guide {
   margin-top: var(--space-12);
   max-width: 44rem;
+}
+/* On a phone the guide starts near the fold. The room keeps most of it below, so
+   it moves little on screen when page previews appear above it (ADR-037). */
+@media (max-width: 40rem) {
+  .tool-guide {
+    margin-top: calc(var(--space-16) + var(--space-8));
+  }
 }
 .tool-guide section + section {
   margin-top: var(--space-8);
