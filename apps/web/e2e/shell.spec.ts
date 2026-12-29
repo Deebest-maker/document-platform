@@ -111,3 +111,18 @@ test("trust navigation leads to finished pages", async ({ page }) => {
     );
   }
 });
+
+test("the site has its icons, for tabs, phones and search results", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
+  expect(await icons.count()).toBeGreaterThanOrEqual(3);
+  for (const link of await icons.all()) {
+    const response = await request.get((await link.getAttribute("href"))!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/^image\//);
+  }
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+});
